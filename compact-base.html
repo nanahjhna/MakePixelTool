@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixelstep · 작은 모험가 시안</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fbfaf2;color:#362b25;font:15px/1.55 "Malgun Gothic",sans-serif}
+main{width:min(960px,96%);margin:24px auto}
+header,footer,nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:21px;letter-spacing:-1px;margin:0}p{margin:0 0 12px}
+canvas{display:block;image-rendering:pixelated;width:100%;height:auto;background:#f4f5df}
+a,button{color:inherit;cursor:pointer;font:inherit}
+a{display:inline-block;text-decoration:none;border:1px solid #dad2c0;border-radius:6px;padding:8px 12px}
+#export{color:white;background:#412d26}button{padding:0;border-radius:50%;width:26px;height:26px;border:2px solid #fffdf4}
+button[aria-pressed=true]{outline:2px solid #412d26}
+section{margin:12px 0 20px}
+#colors{max-width:640px;margin:auto}
+#name{min-width:88px;font-weight:bold}
+nav{margin:15px 0;justify-content:flex-start}
+</style>
+<main>
+<header><h1>작은 모험가 · 기본형 시안</h1><a id="export" download="compact-4x256.png">투명 시트 저장</a></header>
+<nav id="tones"><span id="name"></span></nav>
+<section><canvas id="turn" width="960" height="432" aria-label="정면, 뒷면, 왼쪽, 오른쪽 순서의 대기 자세"></canvas></section>
+<footer><span>정면 · 뒷면 · 왼쪽 · 오른쪽</span><a id="saveView" download="compact-views.png">4방향 시안 저장</a></footer>
+<section><canvas id="colors" width="960" height="640" aria-label="정면 피부색 10종"></canvas></section>
+<footer><span>16 × 32칸 · 한 칸 2 × 2px · 캐릭터 높이 64px</span><a id="saveColors" download="compact-tones.png">피부색 시안 저장</a></footer>
+</main>
+<script>
+'use strict'
+// 한 칸은 출력 시 2 × 2px. 인물 원점은 두 발 사이의 바닥이다.
+const front=[
+ '.....bbbbbb.....',
+ '....bhhhhhhb....',
+ '...bhhhhhpppB...',
+ '..bhhhpppppppB..',
+ '..bhhpppppppmB..',
+ '..bpppppppppmB..',
+ '.bppppppppppmsB.',
+ '.bhmppppppppspB.',
+ '.BpmsbppppbmsmX.',
+ '.BmpwXeppeXwmsX.',
+ '..BpwXbppbXwpX..',
+ '...BmppppppmB...',
+ '...bpsbbbbspB...',
+ '..bhppmssmpppB..',
+ '.bphppppppphpmB.',
+ '.bppmppppppmpmB.',
+ 'bhpmBppppppBmpmB',
+ 'bhpmBmppppmBshpB',
+ 'bppmBmppppmBspmB',
+ 'BssbBmsppsmBbssX',
+ 'BhpmBssssssBmppX',
+ 'BppmBmmssmmBmpmX',
+ 'BmsBpppmmsmmBmsX',
+ '.XXBpppmBspmBXX.',
+ '...BpppmBsppB...',
+ '...BmppmBsmpB...',
+ '..BphppsBsmmpB..',
+ '..BpppmsBsppmB..',
+ '.BhpppmsBsmpppB.',
+ 'BhhhppmXBbmmmsX.',
+ 'BpppmmmBXXXXXXX.',
+ 'XXXXXXXX........'
+]
+const back=[
+ '.....bbbbbb.....',
+ '....bhhhhhhb....',
+ '...bhhhhhpppB...',
+ '..bhhhpppppppB..',
+ '..bhhpppppppmB..',
+ '..bpppppppppmB..',
+ '.bppppppppppmsB.',
+ '.bhmppppppppspB.',
+ '.BpmppppppppsmX.',
+ '.BsmmppppppmssX.',
+ '..BbsmmmmmmssX..',
+ '...BbssssssbX...',
+ '...bpsbbbbspB...',
+ '..bhppmmmmmppB..',
+ '.bphhpppmpphpmB.',
+ '.bppspppmppspmB.',
+ 'bhpmBmppmpmBmpmB',
+ 'bhpmBsmpmpsBshpB',
+ 'bppmBmmsmmmBspmB',
+ 'BssbBmmppmmBbssX',
+ 'BhpmBmmppmmBmppX',
+ 'BppmBpppppmBmpmX',
+ 'BmsBpppppppmBmsX',
+ '.XXBpppmmsmmBXX.',
+ '...BmmmsBsppB...',
+ '...BpppmBspmB...',
+ '...BppmmBsppmB..',
+ '...BmppmBsppmB..',
+ '...BmmsmBsmmsB..',
+ '...BhppmBmmmsX..',
+ '...BmpmsXXXXX...',
+ '...XXXXX........'
+]
+const right=[
+ '.....bbbbbb.....',
+ '....bhhhhhhb....',
+ '...bhhhhhpppB...',
+ '..bhhhpppppppB..',
+ '..bhhpppppppmB..',
+ '..bpppppppppmB..',
+ '..bpppppppppmB..',
+ '..bppppppppppB..',
+ '..BmmmbppmbpmB..',
+ '..BsbhpbpwXemB..',
+ '...BbpmsmwXbpX..',
+ '....BbsmppppmX..',
+ '.....bmssbbbX...',
+ '....bhhppmsB....',
+ '...bhhppppppB...',
+ '...bphpppmppB...',
+ '...BmpppBmmpB...',
+ '...BmppmBsppB...',
+ '...BphppBmppB...',
+ '...BmppmBmppB...',
+ '...BbssbBmsmB...',
+ '...BhpppBmmsB...',
+ '...BppmmBspmB...',
+ '....BXXBpmmsB...',
+ '....BpppmmmsB...',
+ '...BhpppmBsmpB..',
+ '...BmppmmBsmpB..',
+ '...BmpmmsXbmpmB.',
+ '...BmppmsXsmpppX',
+ '...BhpppmXbmmmsX',
+ '...BmppppmBXXXX.',
+ '...XXXXXXXX.....'
+]
+const left=right.map(row=>[...row].reverse().join(''))
+const views=[front,back,left,right]
+const tones=[
+ ['살구','532921 8b4831 b96744 da8d61 f1b987 ffda9d'],
+ ['장밋빛','562122 984139 c96854 e29179 f7b69b ffd5b3'],
+ ['복숭아','602719 974528 ca6941 e88e52 ffb779 ffdb93'],
+ ['꿀빛','512817 86451c b96524 d98c34 edac57 ffce80'],
+ ['구릿빛','482015 78371b a34e27 c16b36 e08d50 f6b673'],
+ ['황토','48201c 733429 9c4933 b66144 d3815e eda57b'],
+ ['적갈색','381615 5e2118 82301e 9a4027 b95533 d6764b'],
+ ['모래','442d25 725140 956e54 af896c c6a488 e2c6a2'],
+ ['황갈색','3d2316 694025 90542b a9743d c69257 e0b77c'],
+ ['밤색','311d17 4b3021 64432d 826040 9d7650 c09768']
+].map(([name,codes])=>{
+ const palette={X:'#21171b',e:'#362021',w:'#fff2d4'}
+ codes.split(' ').forEach((value,i)=>palette['Bbsmph'[i]]='#'+value)
+ return {name,palette}
+})
+const get=id=>document.getElementById(id)
+function draw(ctx,rows,tone,center,base,scale){
+ const x=center-8*scale,y=base-32*scale
+ rows.forEach((row,j)=>{
+  if(row.length!==16)throw Error('도트 행 너비 오류')
+  for(let i=0;i<16;i++){
+   const c=row[i]
+   if(c==='.')continue
+   if(!tone.palette[c])throw Error('색상 오류')
+   ctx.fillStyle=tone.palette[c]
+   ctx.fillRect(x+i*scale,y+j*scale,scale,scale)
+  }
+ })
+}
+function paper(id){
+ const canvas=get(id),ctx=canvas.getContext('2d')
+ ctx.fillStyle='#f4f5df'
+ ctx.fillRect(0,0,canvas.width,canvas.height)
+ return ctx
+}
+const sheet=document.createElement('canvas')
+sheet.width=1024
+sheet.height=256
+function select(tone){
+ get('name').textContent=tone.name
+ get('tones').querySelectorAll('button').forEach((button,i)=>button.setAttribute('aria-pressed',String(tones[i]===tone)))
+ const board=paper('turn'), output=sheet.getContext('2d')
+ output.clearRect(0,0,1024,256)
+ views.forEach((rows,i)=>{
+  draw(board,rows,tone,120+240*i,408,12)
+  draw(output,rows,tone,128+256*i,176,2)
+ })
+ get('export').href=sheet.toDataURL()
+ get('saveView').href=get('turn').toDataURL()
+}
+const chips=paper('colors')
+tones.forEach((tone,i)=>{
+ const button=document.createElement('button')
+ button.title=tone.name
+ button.setAttribute('aria-label',tone.name)
+ button.style.background=tone.palette.p
+ button.onclick=()=>select(tone)
+ get('tones').append(button)
+ draw(chips,front,tone,96+192*(i%5),288+320*Math.floor(i/5),8)
+})
+get('saveColors').href=get('colors').toDataURL()
+select(tones[0])
+</script>
+</html>

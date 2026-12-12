@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>남성 공용 기본형 02 · 64px 시안</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f9f5ee;color:#30212a;font:15px/1.5 "Malgun Gothic",sans-serif}
+main{width:min(860px,96%);margin:4vh auto}
+header,footer,.strip{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:24px;margin:0;letter-spacing:-1px}
+small,.tag{font:600 12px/1.5 Consolas,monospace;letter-spacing:1px;color:#86553f}
+section{display:grid;grid-template-columns:1fr 304px;gap:16px;margin:18px 0}
+figure{margin:0;background:#eee4dc;position:relative;padding:24px;border-radius:12px;display:grid;place-items:center;gap:12px}
+aside{display:grid;gap:16px}
+aside figure{background:#fffdfa;border:1px solid #e4d8ce;padding:20px}
+figcaption{width:100%;display:flex;align-items:center;justify-content:space-between;font-weight:700}
+canvas{display:block;image-rendering:pixelated;max-width:100%;height:auto}
+#stage{background:repeating-conic-gradient(#eae3de 0 25%,#f7f2ec 0 50%) 0 0/32px 32px;outline:1px solid #ddd2c9}
+#hero{width:352px}
+a{background:#35212e;color:#fff9ed;text-decoration:none;padding:11px 16px;border-radius:6px;font-weight:700;font-size:14px}
+select{font:inherit;background:#fffaf4;padding:4px 8px;color:inherit;border:1px solid #cbbab0;border-radius:5px}
+label{cursor:pointer;font-size:14px;display:flex;align-items:center;gap:4px}
+input{accent-color:#713b31}
+footer{color:#644f4a;font-size:13px}
+@media(max-width:750px){section{grid-template-columns:1fr}figure{padding:14px}#hero{max-width:100%}}
+</style>
+<main>
+<header><div><small>PIXELSTEP  /  BASE 02</small><h1>남성 공용 기본형 · 대기 자세</h1></div><a id="save" download="male-base-64-frame.png">투명 PNG 저장</a></header>
+<section>
+<figure>
+<figcaption><label>방향 <select id="direction"><option value="2">오른쪽</option><option value="1">왼쪽</option><option value="0">정면</option><option value="3">뒷면</option></select></label> <small>8×</small></figcaption>
+<canvas id="hero" width="44" height="64" aria-label="대머리 남성 대기 자세 확대"></canvas>
+<div class="strip"><label><input type="checkbox" id="grid">픽셀 격자</label><label><input type="checkbox" id="face" checked>얼굴 파츠</label></div>
+</figure>
+<aside>
+<figure><figcaption>실제 크기 <small>1×</small></figcaption>
+<canvas id="actual" width="44" height="64"></canvas><small>44 × 64 px</small></figure>
+<figure><figcaption>출력 프레임 <small>256 × 256 px</small></figcaption>
+<canvas id="stage" width="256" height="256"></canvas>
+<label><input type="checkbox" id="guide" checked>안전 여백과 발 기준점 표시</label></figure>
+</aside>
+</section>
+<footer><span>체크무늬와 안내선은 PNG에 포함되지 않습니다.</span><small>ORIGIN (128, 176)</small></footer>
+</main>
+<script src="assets/eyes/styles.js"></script>
+<script src="assets/eyebrows/styles.js"></script>
+<script src="assets/noses/styles.js"></script>
+<script src="assets/mouths/styles.js"></script>
+<script src="motions/emotion/expressions.js"></script>
+<script src="assets/heads/faces.js"></script>
+<script src="assets/bodies/base.js"></script>
+<script src="assets/bodies/male.js"></script>
+<script src="assets/hairs/styles.js"></script>
+<script src="assets/outfits/clothes.js"></script>
+<script src="motions/common/base.js"></script>
+<script src="motions/combat/skills.js"></script>
+<script src="motions/magic/spells.js"></script>
+<script src="motions/life/activities.js"></script>
+<script src="motions/interaction/loops.js"></script>
+<script src="motions/pose.js"></script>
+<script src="assets/effects/spells.js"></script>
+<script src="assets/equipment/gear.js"></script>
+<script src="assets/props/items.js"></script>
+<script src="motions/presets.js"></script>
+<script src="assets/catalog.js"></script>
+<script src="sprites.js"></script>
+<script>
+'use strict'
+const look=Object.fromEntries(Object.keys(choices).map(k=>[k,0]))
+const byId=id=>document.getElementById(id)
+const frame=document.createElement('canvas')
+frame.width=frame.height=256
+function paint(){
+ const art=byId('actual'), ctx=art.getContext('2d')
+ ctx.clearRect(0,0,44,64)
+ const maps=sprites(look,{motion:'idle',count:8},Number(byId('direction').value),0)
+ maps.forEach((layer,id)=>{
+  if(!byId('face').checked && id>=7 && id<=10)return
+  for(const [index,color] of layer){
+   const [x,y]=xy(index)
+   ctx.fillStyle=color
+   ctx.fillRect(x-106,y-112,1,1)
+  }
+ })
+ const large=byId('hero')
+ large.width=352
+ large.height=512
+ const zoom=large.getContext('2d')
+ zoom.imageSmoothingEnabled=false
+ zoom.drawImage(art,0,0,352,512)
+ if(byId('grid').checked){
+   zoom.fillStyle='#39233330'
+   for(let x=0;x<352;x+=8)zoom.fillRect(x,0,1,512)
+   for(let y=0;y<512;y+=8)zoom.fillRect(0,y,352,1)
+ }
+ const output=frame.getContext('2d')
+ output.clearRect(0,0,256,256)
+ output.drawImage(art,106,112)
+ byId('save').href=frame.toDataURL()
+ const view=byId('stage').getContext('2d')
+ view.clearRect(0,0,256,256)
+ view.drawImage(frame,0,0)
+ if(byId('guide').checked){
+   view.strokeStyle='#97645188'
+   view.setLineDash([3,3])
+   view.strokeRect(8.5,8.5,239,239)
+   view.fillStyle='#97645199'
+   view.fillRect(8,176,240,1)
+   view.fillStyle='#bd5230'
+   view.fillRect(127,174,2,5)
+   view.fillRect(125,176,6,1)
+ }
+}
+document.addEventListener('change',paint)
+paint()
+</script>
+</html>

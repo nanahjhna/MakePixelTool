@@ -1,0 +1,51 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixelstep · 기본 에셋</title>
+<style>
+body{background:#17181e;color:#eef0ef;font:15px system-ui;margin:24px auto;max-width:1200px;padding:0 14px}
+h1{font-size:22px}h2{font-size:16px;margin:20px 0 8px}a{color:#bef96c;float:right}div{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}figure{margin:0;padding:4px 0 9px;background:#292b34;border-radius:6px;text-align:center;font-size:13px}canvas{display:block;margin:auto;width:100%;image-rendering:pixelated}#bases{grid-template-columns:repeat(auto-fit,minmax(154px,1fr))}#hair{grid-template-columns:repeat(8,1fr)}@media(max-width:700px){#hair{grid-template-columns:repeat(4,1fr)}}
+</style>
+<a href="index.html">편집기 열기 →</a><h1>Pixelstep · 64px 캐릭터</h1>
+<h2>기본 신체와 조합 예시</h2><div id="bases"></div>
+<h2>표정</h2><div id="expressions"></div>
+<h2>헤어스타일</h2><div id="hair"></div>
+<script src="assets/eyes/styles.js"></script>
+<script src="assets/eyebrows/styles.js"></script>
+<script src="assets/noses/styles.js"></script>
+<script src="assets/mouths/styles.js"></script>
+<script src="motions/emotion/expressions.js"></script>
+<script src="assets/heads/faces.js"></script>
+<script src="assets/bodies/base.js"></script>
+<script src="assets/bodies/male.js"></script>
+<script src="assets/hairs/styles.js"></script>
+<script src="assets/outfits/clothes.js"></script>
+<script src="motions/common/base.js"></script>
+<script src="motions/combat/skills.js"></script>
+<script src="motions/magic/spells.js"></script>
+<script src="motions/life/activities.js"></script>
+<script src="motions/interaction/loops.js"></script>
+<script src="motions/pose.js"></script>
+<script src="assets/effects/spells.js"></script>
+<script src="assets/equipment/gear.js"></script>
+<script src="assets/props/items.js"></script>
+<script src="motions/presets.js"></script>
+<script src="assets/catalog.js"></script>
+<script src="sprites.js"></script>
+<script src="appearance.js"></script>
+<script>
+const defaults=Object.fromEntries(Object.keys(choices).map(k=>[k,0]));
+function sample(id,label,values,full=false){
+ const figure=document.createElement('figure'),canvas=document.createElement('canvas');
+ canvas.width=canvas.height=full?84:48;
+ paintPortrait(canvas,{...defaults,...values},full);
+ figure.append(canvas,label);
+ document.getElementById(id).append(figure);
+}
+sample('bases','기본 남성',{},true);
+sample('bases','기본 여성',{body:1},true);
+sample('bases','기사',{hair:1,outfit:1,...expressions[3].parts},true);
+sample('bases','모험가',{body:1,hair:2,outfit:2,tint:1,...expressions[1].parts},true);
+sample('bases','마법사',{body:1,hair:3,hairColor:3,outfit:3,tint:4,face:2},true);
+sample('bases','궁수',{hair:6,hairColor:1,outfit:2,tone:1,tint:3,face:1},true);
+expressions.forEach(e=>sample('expressions',e.name,e.parts));
+hairstyles.slice(1).forEach(([name],i)=>sample('hair',name,{hair:i+1,hairColor:i%4}));
+</script></html>

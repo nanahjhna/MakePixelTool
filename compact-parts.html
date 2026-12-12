@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>작은 모험가 · 파츠 작업실</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#30281f;--faint:#786f5d;--line:#e2ddcf;--sheet:#fffdf7;--leaf:#185a51;--rust:#974427;--mint:#e1eee3}
+body{margin:0;background:#f6f3e9;color:var(--ink);font:14px/1.45 "Malgun Gothic",sans-serif;word-break:keep-all}
+main{width:min(1300px,97%);margin:18px auto}
+h1,h2,p{margin:0}h1{font-size:22px;letter-spacing:-1px}h2{font-size:15px;letter-spacing:-.4px}
+.brand{letter-spacing:1.6px;font:bold 12px Consolas,monospace;color:var(--leaf)}
+header,nav,label,.row,.line,footer{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+header,.row,footer{justify-content:space-between}
+nav{gap:5px}header{margin-bottom:16px}
+button,select,a{cursor:pointer;font:inherit;color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:7px;padding:7px 10px;background:var(--sheet)}
+a:hover,button:hover,select:hover{border-color:#86826d}button[aria-pressed=true],.primary{background:var(--leaf);border-color:var(--leaf);color:white}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #cc824c}
+.tools{display:grid;grid-template-columns:212px minmax(0,1fr) 242px;gap:14px;align-items:start}
+aside,.work,dialog{border-radius:13px;border:1px solid var(--line);background:var(--sheet);padding:15px}
+aside h2{display:flex;align-items:center;justify-content:space-between}
+.link{border:0;padding:2px;font-size:13px;background:transparent;color:var(--leaf);font-weight:bold}
+.note,footer,summary{font-size:12px;color:var(--faint)}
+.note{margin-top:7px}
+label,summary{cursor:pointer}
+input{accent-color:var(--leaf);margin:0}
+input[type=checkbox]{width:15px;height:15px}
+#parts{display:grid;gap:3px;margin:12px 0}
+#parts .group{font-weight:bold;font-size:12px;color:var(--rust);margin-top:5px}
+#parts .item{display:flex;align-items:center;gap:8px;padding:2px 3px 2px 5px;border-radius:5px}
+.item:has(button[aria-pressed=true]){background:var(--mint)}
+.item label{flex:1;line-height:23px}
+.item button{font-size:11px;padding:2px 5px;color:var(--faint)}
+.item button[aria-pressed=true]{color:white}
+.block{margin-top:13px;border-top:1px solid var(--line);padding-top:12px}
+.sub{margin-top:9px}select{min-width:88px;padding:5px 7px;max-width:100%}
+#wear .item{margin:8px 0}
+#stage{margin:13px 0;border-radius:10px;background:#f3f4e1;overflow:hidden}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+#dirs button,#views button,#motion button{padding:6px 9px}
+#phase{font-size:13px;color:var(--leaf);font-weight:bold}
+#motion button{font-weight:600}
+#film canvas{max-height:88px;object-fit:contain}
+#transport .line{font-size:13px;gap:12px}
+#repeat{margin-right:4px}
+#dirs{display:grid;grid-template-columns:repeat(8,1fr);margin-top:11px}
+#dirs button{font-size:13px;padding:6px 2px}
+@media(max-width:1170px){#dirs{grid-template-columns:repeat(4,1fr)}}
+#views button{font-size:13px}#views button[aria-pressed=true]{background:#493b2e;border-color:#493b2e}
+#speed{width:90px}#play{width:85px}
+output{font:600 14px Consolas,monospace}
+#film{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin:11px 0}
+#film button{min-width:0;padding:3px 0;background:#faf8f1;font:12px Consolas,monospace;color:#786154;border:2px solid transparent}
+#film button[aria-current=true]{border-color:var(--rust);background:#f8e9ce}
+#inspect{gap:15px;font-size:13px;margin-top:12px}
+#status{min-height:20px;color:var(--leaf);font-size:13px;margin-top:10px}
+[hidden]{display:none!important}
+footer{margin:11px 2px}
+dialog{width:min(440px,94vw);color:inherit;padding:22px}
+dialog::backdrop{background:#36291f55}dialog select{width:100%}
+dialog .note{font-size:13px;margin:14px 0}
+#tone{width:108px}
+@media(max-width:1120px){.tools{grid-template-columns:178px minmax(0,1fr) 205px;gap:9px}aside,.work{padding:11px}#film{grid-template-columns:repeat(6,1fr)}#film button canvas{max-width:55px;margin:auto}}
+@media(max-width:910px){.tools{grid-template-columns:1fr 1fr}.work{grid-column:1/-1;grid-row:1}main{max-width:730px}}
+@media(max-width:520px){.tools{display:flex;flex-direction:column}.work{order:-1}aside,.work{width:100%}h1{font-size:20px}#dirs button,#views button{padding:5px 7px}#parts{grid-template-columns:1fr 1fr}#parts .group{grid-column:1/-1}}
+</style>
+<main>
+<header><div><div class="brand">PIXELSTEP &nbsp; / &nbsp; 04.5</div><h1>작은 모험가 · 파츠 작업실</h1></div>
+<nav><a href="compact-compare.html">이전 시안</a><button id="reset">초기화</button><button class="primary" id="export">PNG · JSON 내보내기</button></nav></header>
+<div class="tools">
+<aside>
+<h2>신체 파츠 <button class="link" id="showAll">모두 표시</button></h2>
+<p class="note">좌우는 캐릭터 본인 기준입니다.</p>
+<div id="parts"></div>
+<p class="note">체크를 끄면 연결된 옷과 소품도 함께 숨겨집니다.</p>
+</aside>
+<section class="work">
+<div class="row">
+<nav id="motion" aria-label="동작"></nav>
+<nav id="views" aria-label="보기"><button>착용 비교</button><button>8방향</button><button>파츠 펼치기</button><button>4방향</button></nav>
+</div>
+<nav id="dirs" aria-label="방향"></nav>
+<div id="stage"><canvas id="board" width="768" height="432" aria-label="실시간 파츠 미리보기"></canvas></div>
+<div id="transport">
+<div class="row"><nav><button id="prev" aria-label="이전 프레임">◀</button><button class="primary" id="play">일시정지</button><button id="next" aria-label="다음 프레임">▶</button><output id="number"></output></nav>
+<div class="line"><label><input type="checkbox" id="repeat" checked>반복</label><label>속도 <input id="speed" type="range" value="18" min="2" max="24"><output id="fps">18 FPS</output></label></div></div>
+<div class="row sub"><span id="phase"></span><button id="defaultSpeed" class="link">권장 속도로</button></div>
+<div id="film"></div></div>
+<div class="line" id="inspect"><label><input type="checkbox" id="pins">부착점</label><label><input type="checkbox" id="guide" checked>발 기준선</label><label><input type="checkbox" id="colorize">파츠별 색상</label></div>
+<p id="status"></p>
+</section>
+<aside>
+<h2>외형</h2>
+<label class="row sub">피부색<select id="tone"></select></label>
+<label class="row sub">표정<select id="mood"></select></label>
+<details class="sub"><summary>눈썹 · 눈 · 코 · 입 따로 조합</summary><div id="features"></div></details>
+<div class="block">
+<h2>시험 착용 <button id="bare" class="link">모두 벗기</button></h2>
+<label class="row sub">옷 색상<select id="theme"></select></label>
+<div id="wear"></div>
+<label class="row sub">손등불<select id="lamp"><option value="">없음</option><option value="right">오른손</option><option value="left">왼손</option></select></label>
+<button class="sub" id="outfit">탐험가 세트 착용</button>
+</div>
+<div class="block"><h2>부착 위치</h2>
+<p class="note">현재 프레임의 256 × 256px 좌표</p><div id="coords"></div></div>
+</aside>
+</div>
+<footer><span>스페이스로 재생 및 정지 · ← → 한 장씩</span><span>도트 1칸 = 2 × 2px &nbsp; / &nbsp; 발 기준점 (128, 176)</span></footer>
+</main>
+<dialog id="download">
+<div class="row"><h2>동작 · 파츠 내보내기</h2><button class="link" id="close">닫기</button></div>
+<label class="sub">저장할 그림<select id="target"></select></label>
+<label class="sub">범위<select id="scope"><option value="sheet">8방향 전체 시트</option><option value="four">기존 4방향 시트</option><option value="strip">현재 방향 전체 동작</option><option value="single">현재 방향 한 프레임</option></select></label>
+<p id="format" class="note"></p>
+<p class="note"><span id="order"></span> 부착점과 표시용 색상은 PNG에 들어가지 않습니다.</p>
+<div class="row"><button id="json">파츠 · 좌표 JSON</button><button id="png" class="primary">투명 PNG</button></div>
+</dialog>
+<script src="assets/bodies/compact-rig.js"></script>
+<script src="assets/outfits/compact-wear.js"></script>
+<script src="compact-parts.js"></script>
+</html>

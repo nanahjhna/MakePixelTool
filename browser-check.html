@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixelstep · 캐릭터 스튜디오</title>
+<link rel="stylesheet" href="style.css">
+<header><strong><svg width="29" height="25" viewBox="0 0 11 9" fill="currentColor"><path d="M2 0h1v1H2zm6 0h1v1H8zM3 1h1v1H3zm4 0h1v1H7zM2 2h7v1h1v1h1v3h-1V5H9v2H2V5H1v2H0V4h1V3h1zm1 2v1h1V4zm4 0v1h1V4zM2 7h1v1H2zm6 0h1v1H8zM3 8h2v1H3zm3 0h2v1H6z" fill-rule="evenodd"/></svg>Pixelstep</strong>
+<input id="name" aria-label="프로젝트 이름" maxlength="48"><small id="save"></small><span></span>
+<button id="undo" title="실행 취소 Ctrl+Z">↶</button><button id="redo" title="다시 실행 Ctrl+Shift+Z">↷</button>
+<button id="open">불러오기</button><input hidden type="file" accept=".json" id="file"><button id="json">JSON 저장</button><button class="primary" id="export">↓ PNG 내보내기</button></header>
+<main><aside><nav id="tabs"></nav><section id="parts"><div id="facePreview"><canvas id="portrait" width="40" height="40" aria-label="얼굴 확대"></canvas><div><small>표정 프리셋</small><select id="expression" aria-label="표정 프리셋"></select><button id="browse">모아보기</button></div></div>
+<div id="looks"></div></section>
+<section id="stack" hidden><div id="layers"></div><div class="row"><button id="up">위로</button><button id="down">아래로</button><button id="solo">단독 보기</button></div><label>불투명도<input type="range" min="0" max="100" id="alpha"></label><button id="reset">현재 레이어 수정 초기화</button></section>
+<section><h3>팔레트</h3><div id="colors"></div><div class="row"><input id="color" type="color" value="#ffbc84"><input id="hex" aria-label="HEX" maxlength="7" value="#ffbc84"><button id="bg">배경 채움</button></div><button id="clearBg">투명 배경</button></section></aside>
+<article><div class="row bar"><select id="group"></select><select id="clip"></select><span></span><div id="dirs" class="row"></div></div>
+<div id="stage"><div id="paper"><canvas id="art" width="256" height="256"></canvas><canvas id="guide" width="256" height="256"></canvas></div></div>
+<div class="row bar"><small id="xy">256 × 256</small><small id="safe"></small><span></span><button id="grid">격자</button><button id="onion">겹침</button><button id="minus">−</button><button id="fit">맞춤</button><button id="plus">+</button></div>
+<div id="tools" class="row"></div><div class="row bar"><small>편집 대상</small><select id="target"></select><span></span><input type="range" min="1" max="12" id="size" value="1"><small id="brush">1 px</small></div></article>
+<aside><section><h3>미리보기</h3><canvas id="preview" width="256" height="256"></canvas><div class="row center"><button id="prev">◀</button><button id="play" class="primary">▶ 재생</button><button id="next">▶</button><button id="loop">반복</button></div>
+<label>FPS<input type="number" id="fps" min="1" max="60"></label><label>프레임<select id="count"></select></label></section>
+<section><h3>모션 프리셋</h3><input id="title" aria-label="프리셋 이름" maxlength="36"><div class="row"><button id="clone">＋ 복제</button><button id="preset">저장</button></div><label>효과<select id="fx"></select></label><small id="phase"></small></section>
+<section><h3>프레임 이벤트</h3><div class="row"><select id="event"></select><button id="mark">＋</button></div><div id="events"></div></section></aside></main>
+<footer><div class="row"><h3>타임라인</h3><b id="position"></b><span></span><button id="copy">복사</button><button id="paste">붙여넣기</button><button id="flip">좌우 반전</button><button id="erase">레이어 비우기</button></div><div id="frames"></div></footer>
+<dialog id="output"><h3>PNG 내보내기</h3><select id="scope"><option>현재 프레임</option><option>현재 방향 시트</option><option>4방향 시트</option></select><p id="info"></p><div class="row"><button id="cancel">닫기</button><button class="primary" id="download">PNG 저장</button></div></dialog>
+<dialog id="gallery"><div class="row"><h3>외형 모아보기</h3><span></span><button id="closeGallery">닫기</button></div>
+<div class="row" id="categories"></div><div id="swatches"></div></dialog>
+<script src="assets/eyes/styles.js"></script>
+<script src="assets/eyebrows/styles.js"></script>
+<script src="assets/noses/styles.js"></script>
+<script src="assets/mouths/styles.js"></script>
+<script src="motions/emotion/expressions.js"></script>
+<script src="assets/heads/faces.js"></script>
+<script src="assets/bodies/base.js"></script>
+<script src="assets/bodies/male.js"></script>
+<script src="assets/hairs/styles.js"></script>
+<script src="assets/outfits/clothes.js"></script>
+<script src="motions/common/base.js"></script>
+<script src="motions/combat/skills.js"></script>
+<script src="motions/magic/spells.js"></script>
+<script src="motions/life/activities.js"></script>
+<script src="motions/interaction/loops.js"></script>
+<script src="motions/pose.js"></script>
+<script src="assets/effects/spells.js"></script>
+<script src="assets/equipment/gear.js"></script>
+<script src="assets/props/items.js"></script>
+<script src="motions/presets.js"></script>
+<script src="assets/catalog.js"></script>
+<script src="sprites.js"></script>
+<script src="appearance.js"></script>
+<script src="app.js"></script>
+<script>
+try{
+ const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+ check($('frames').children.length===8,'timeline');
+ const orig=project;
+ project=structuredClone(project);
+ const priorSave=save;
+ save=()=>{};
+ project.look.hair=0;
+ clean();
+ const base=frameData(2,0);
+ const heights=base.maps.flatMap(map=>Array.from(map.keys(),k=>xy(k)[1]));
+ check(Math.max(...heights)-Math.min(...heights)+1===64,'body height');
+ selectClip(9);
+ $('clone').click();
+ check(project.clips.length===37,'clone');
+ $('mark').click();
+ check(clip().events[0].length===1,'event');
+ const start=[100,101];
+ project.edits[editKey()]={blank:false,pixels:{}};
+ stroke={start,map:new Map(),original:{blank:false,pixels:{}},color:'#ffaabb',width:1};
+ brushStroke([110,101]);stroke=null;
+ check(art.getImageData(110,101,1,1).data[0]===255,'pixel');
+ $('copy').click();seek(1);$('paste').click();
+ check(art.getImageData(110,101,1,1).data[0]===255,'paste');
+ $('flip').click();
+ check(art.getImageData(145,101,1,1).data[0]===255,'flip');
+ validate(JSON.parse(JSON.stringify(project)));
+ $('scope').selectedIndex=2;exportSheet(false);
+ check(!$('download').disabled,'sheet');
+ check($('art').toDataURL().startsWith('data:image/png;base64,'),'png');
+ check(art.getImageData(0,0,1,1).data[3]===0,'transparent');
+ const sheetInfo=$('info').textContent;
+ const legacy=JSON.parse(JSON.stringify(project));
+ legacy.look={body:1,tone:2,face:2,brow:1,eyes:0,nose:1,mouth:2,hair:3,hairColor:3,outfit:2,tint:3,gear:6,cape:1,shield:0};
+ validate(legacy);
+ project=legacy;
+ refresh();
+ check($('look-hair').selectedOptions[0].text==='긴 머리','legacy hair');
+ check(art.getImageData(145,101,1,1).data[0]===255,'legacy pixel');
+ $('browse').click();
+ check($('swatches').children.length===12,'expression gallery');
+ $('swatches').children[3].click();
+ check(project.look.brow===2&&project.look.eyes===4&&project.look.mouth===1,'expression selection');
+ $('undo').click();check(project.look.brow===1&&project.look.mouth===2,'expression undo');
+ $('redo').click();
+ $('browse').click();
+ document.querySelector('[data-category="hair"]').click();
+ check($('swatches').children.length===17,'hair count');
+ $('swatches').children[16].click();
+ const roundtrip=JSON.parse(JSON.stringify(project));
+ validate(roundtrip);
+ check(roundtrip.look.hair===16&&roundtrip.look.eyes===4&&roundtrip.look.tone===2,'new look');
+ check($('expression').value==='3','expression recognition');
+ const result=sheetInfo;project=orig;save=priorSave;
+ document.body.textContent='TEST PASS '+result;
+}catch(e){document.body.textContent='TEST FAIL '+e.stack}
+</script></html>

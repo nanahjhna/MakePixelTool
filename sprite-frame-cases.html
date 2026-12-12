@@ -1,0 +1,320 @@
+<div id="sprite-frame-cases" aria-label="256×256 픽셀 스프라이트 프레임 비교">
+  <div class="viz-controls case-controls" role="group" aria-label="스프라이트 색상">
+    <span>기본 신체 <strong>64px</strong></span>
+    <label class="form-check"><input type="checkbox" class="form-check-input case-background"><span class="form-check-label">프레임 전체 배경색</span></label>
+    <label class="form-label">색상 <input type="color" class="form-control form-control-color case-color" value="#bccdde"></label>
+  </div>
+  <div class="viz-row case-legend" aria-label="가이드 범례">
+    <span><i class="case-key frame-key"></i> 256×256 경계</span>
+    <span><i class="case-key safe-key"></i> 안전 여백 8px</span>
+    <span><i class="case-key pivot-key"></i> 캐릭터 발 기준 (128, 176)</span>
+  </div>
+  <div class="case-grid">
+    <section class="case-cell" data-case="idle">
+      <h3>공통 · 대기</h3>
+      <div class="case-stage"><div class="case-frame"></div><div class="case-safe"></div><div class="case-ground"></div><canvas width="288" height="288" role="img" aria-label="대머리 베이스의 대기 자세"></canvas><div class="case-pivot"></div></div>
+      <div class="case-status"></div>
+    </section>
+    <section class="case-cell" data-case="fish">
+      <h3>생활 · 낚싯대 던지기</h3>
+      <div class="case-stage"><div class="case-frame"></div><div class="case-safe"></div><div class="case-ground"></div><canvas width="288" height="288" role="img" aria-label="낚싯대와 낚싯줄이 가장 멀리 뻗는 자세"></canvas><div class="case-pivot"></div></div>
+      <div class="case-status"></div>
+    </section>
+    <section class="case-cell" data-case="sword">
+      <h3>전투 · 대검 회전</h3>
+      <div class="case-stage"><div class="case-frame"></div><div class="case-safe"></div><div class="case-ground"></div><canvas width="288" height="288" role="img" aria-label="대검과 검풍이 최대 범위에 이른 회전 베기"></canvas><div class="case-pivot"></div></div>
+      <div class="case-status"></div>
+    </section>
+    <section class="case-cell" data-case="spell">
+      <h3>마법 · 광역 폭발</h3>
+      <div class="case-stage"><div class="case-frame"></div><div class="case-safe"></div><div class="case-ground"></div><canvas width="288" height="288" role="img" aria-label="256×256 안전 여백 안에 배치된 광역 이펙트"></canvas><div class="case-pivot"></div></div>
+      <div class="case-status" aria-live="polite"></div>
+      <label class="form-check case-toggle"><input type="checkbox" class="form-check-input"><span class="form-check-label">이펙트를 별도 256×256 칸에서 검사</span></label>
+    </section>
+  </div>
+  <section class="case-color-sample" aria-label="픽셀 단위 색상 채우기">
+    <h3>픽셀 색 채우기</h3>
+    <div class="case-pixels" role="group" aria-label="눌러서 색칠할 수 있는 확대 격자"></div>
+  </section>
+  <style>
+    #sprite-frame-cases .case-controls{margin-bottom:.65em}
+    #sprite-frame-cases .case-legend{column-gap:1em;row-gap:.25em;margin-bottom:.8em}
+    #sprite-frame-cases .case-legend span{display:inline-flex;align-items:center;gap:.4em}
+    #sprite-frame-cases .case-key{width:.8em;height:.65em;display:inline-block}
+    #sprite-frame-cases .frame-key{border:1px solid var(--foreground)}
+    #sprite-frame-cases .safe-key{border:1px dashed var(--muted-foreground)}
+    #sprite-frame-cases .pivot-key{background:var(--viz-series-1,var(--blue));width:.52em;height:.52em;transform:rotate(45deg);margin:0 .14em}
+    #sprite-frame-cases .case-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.1em;max-width:730px;margin-inline:auto}
+    #sprite-frame-cases .case-cell{min-width:0}
+    #sprite-frame-cases h3{margin-bottom:.35em}
+    #sprite-frame-cases .case-stage{position:relative;aspect-ratio:1;background:var(--muted)}
+    #sprite-frame-cases .case-stage>*{position:absolute;pointer-events:none}
+    #sprite-frame-cases .case-frame{inset:5.55556%;background:repeating-conic-gradient(var(--background) 0 25%,var(--muted) 0 50%) 0 0/12.5% 12.5%}
+    #sprite-frame-cases .case-stage::after{content:'';position:absolute;inset:5.55556%;border:1px solid var(--foreground);pointer-events:none;z-index:1}
+    #sprite-frame-cases .case-safe{inset:8.33333%;border:1px dashed var(--muted-foreground);z-index:1}
+    #sprite-frame-cases .case-ground{top:66.66667%;left:5.55556%;right:5.55556%;border-top:1px solid var(--border);z-index:1}
+    #sprite-frame-cases canvas{inset:0;width:100%;height:100%;image-rendering:pixelated}
+    #sprite-frame-cases .case-pivot{left:50%;top:66.66667%;width:7px;height:7px;transform:translate(-50%,-50%) rotate(45deg);background:var(--viz-series-1,var(--blue));z-index:1}
+    #sprite-frame-cases [data-error=true] .case-stage::after{border-color:var(--destructive)}
+    #sprite-frame-cases .case-status{margin-top:.35em;font-variant-numeric:tabular-nums}
+    #sprite-frame-cases .case-toggle{margin-top:.35em}
+    #sprite-frame-cases .case-color-sample{max-width:730px;margin:1em auto 0}
+    #sprite-frame-cases .case-pixels{display:grid;grid-template-columns:repeat(5,44px);gap:1px;width:max-content;background:var(--border);border:1px solid var(--border)}
+    #sprite-frame-cases .case-pixels button{width:44px;height:44px;padding:0;border:0;border-radius:0;background:var(--pixel-color,var(--background))}
+    #sprite-frame-cases .case-pixels button:focus-visible{position:relative;z-index:1}
+    @media(max-width:480px){#sprite-frame-cases .case-grid{grid-template-columns:1fr}}
+  </style>
+  <script>
+    (() => {
+      const root = document.getElementById('sprite-frame-cases');
+      const offset = 16;
+      const size = 256;
+      const padding = 8;
+      const pivot = [128,176];
+      const sourceHeight = 86;
+      const characterHeight = 64;
+      const ink = '#241e35';
+      const skin = '#efa979';
+      const skinShade = '#bd715c';
+      const skinLight = '#ffd4a1';
+      const boot = '#51465e';
+      const teal = '#399e94';
+      const tealLight = '#7ccdb1';
+
+      function createPainter() {
+        const marks = [];
+        let bounds = null;
+        function box(x, y, w, h, color) {
+          marks.push({x,y,w,h,color});
+          if (!bounds) bounds = {left:x, top:y, right:x+w, bottom:y+h};
+          else {
+            bounds.left = Math.min(bounds.left,x);
+            bounds.top = Math.min(bounds.top,y);
+            bounds.right = Math.max(bounds.right,x+w);
+            bounds.bottom = Math.max(bounds.bottom,y+h);
+          }
+        }
+        function polygon(points, color) {
+          const rows = points.map(([,y]) => y);
+          for (let y = Math.min(...rows); y < Math.max(...rows); y++) {
+            const sample = y + 0.5;
+            const hits = [];
+            points.forEach(([x1,y1], index) => {
+              const [x2,y2] = points[(index+1)%points.length];
+              if ((sample >= y1 && sample < y2) || (sample >= y2 && sample < y1)) {
+                hits.push(x1 + (x2-x1)*(sample-y1)/(y2-y1));
+              }
+            });
+            hits.sort((a,b) => a-b);
+            for (let i=0; i+1<hits.length; i+=2) {
+              const left = Math.ceil(hits[i]-0.5);
+              const right = Math.ceil(hits[i+1]-0.5);
+              if (right>left) box(left,y,right-left,1,color);
+            }
+          }
+        }
+        function stroke(points, width, color) {
+          points.slice(1).forEach(([x2,y2],index) => {
+            const [x1,y1] = points[index];
+            const steps = Math.max(Math.abs(x2-x1), Math.abs(y2-y1),1);
+            for (let i=0; i<=steps; i++) {
+              box(Math.round(x1+(x2-x1)*i/steps)-Math.floor(width/2),Math.round(y1+(y2-y1)*i/steps)-Math.floor(width/2),width,width,color);
+            }
+          });
+        }
+        function render(ctx) {
+          marks.forEach(({x,y,w,h,color})=>{
+            ctx.fillStyle = color;
+            ctx.fillRect(x+offset,y+offset,w,h);
+          });
+        }
+        return {box,polygon,stroke,render,getBounds:()=>bounds};
+      }
+
+      function transformPainter(paint, scale, shiftX = 0, shiftY = 0) {
+        const point = ([x,y]) => [
+          Math.round(pivot[0]+(x-pivot[0])*scale+shiftX),
+          Math.round(pivot[1]+(y-pivot[1])*scale+shiftY)
+        ];
+        return {
+          point,
+          box(x,y,w,h,color) {
+            const [left,top] = point([x,y]);
+            const [right,bottom] = point([x+w,y+h]);
+            if (right>left && bottom>top) paint.box(left,top,right-left,bottom-top,color);
+          },
+          polygon(points,color) {paint.polygon(points.map(point),color);},
+          stroke(points,width,color) {paint.stroke(points.map(point),Math.max(1,Math.round(width*scale)),color);}
+        };
+      }
+
+      const wrists = {idle:[151,138], fish:[151,124], sword:[147,138], spell:[151,118]};
+
+      function body(paint, mode) {
+        const {box,polygon,stroke} = paint;
+        const equipped = mode !== 'idle';
+        const y = mode === 'sword' ? 5 : 0;
+        const x = mode === 'sword' ? -5 : 0;
+        const torso = (points,color) => polygon(points.map(([px,py])=>[px+x,py+y]),color);
+        const detail = (px,py,w,h,color) => box(px+x,py+y,w,h,color);
+        const hand = wrists[mode];
+        const farBoot = mode === 'sword' ? 98 : 107;
+        polygon([[115,142],[127,146],[farBoot+9,167],[farBoot+12,175],[farBoot-7,175],[farBoot-7,169],[108,157]],ink);
+        polygon([[115,147],[123,148],[farBoot+6,166],[farBoot-3,167],[109,155]],'#795861');
+        box(farBoot-4,170,14,3,boot);
+        polygon([[130,142],[140,144],[146,158],[145,166],[154,169],[154,176],[133,176],[132,168],[134,158],[127,149]],ink);
+        polygon([[132,145],[138,146],[143,158],[141,168],[149,170],[151,173],[135,173],[136,157]],'#9b7481');
+        box(136,167,6,4,equipped?'#926249':boot);
+        box(136,173,16,1,equipped?'#b58560':'#70667b');
+        torso([[115,115],[130,114],[141,122],[139,145],[133,151],[114,149],[111,139],[110,124]],ink);
+        torso([[116,118],[129,117],[138,123],[136,142],[130,146],[116,145],[114,138],[114,125]],equipped?teal:'#81556e');
+        torso([[115,123],[119,120],[129,120],[132,125],[129,134],[116,134]],equipped?tealLight:'#ae7290');
+        detail(116,139,19,4,'#664656');detail(125,139,5,4,'#e2ad65');
+        stroke([[114+x,124+y],[106+x,135+y],[105+x,143+y]],9,ink);
+        stroke([[114+x,124+y],[106+x,135+y],[105+x,143+y]],5,equipped?teal:skinShade);
+        const elbow = [139+x,132+y];
+        stroke([[132+x,125+y],elbow,hand],9,ink);
+        stroke([[132+x,125+y],elbow,hand],5,equipped?tealLight:skin);
+        box(hand[0]-4,hand[1]-4,9,9,ink);box(hand[0]-2,hand[1]-3,6,6,skin);box(hand[0]-1,hand[1]-2,4,2,skinLight);
+        torso([[112,96],[117,91],[129,90],[137,93],[143,100],[143,114],[138,121],[123,121],[117,117],[111,116],[108,108],[109,101]],ink);
+        torso([[113,98],[118,94],[129,93],[137,96],[140,101],[140,113],[136,118],[124,118],[120,114],[113,113],[111,108]],skin);
+        torso([[113,99],[118,95],[130,94],[136,97],[132,100],[121,100],[117,105],[112,105]],skinLight);
+        torso([[113,109],[117,109],[121,115],[130,117],[137,116],[135,119],[124,119],[119,115],[112,113]],skinShade);
+        detail(130,104,6,2,ink);detail(132,107,4,4,ink);detail(132,107,1,1,'#fff1d8');
+        detail(126,112,4,2,'#de8575');detail(134,114,4,1,'#79485d');
+        if (mode === 'fish' || mode === 'spell') {
+          torso([[109,103],[110,96],[115,91],[123,89],[133,90],[140,94],[144,100],[138,99],[134,97],[128,102],[120,103],[117,109],[111,108]],ink);
+          torso([[112,102],[112,98],[118,93],[125,91],[133,92],[140,96],[134,95],[127,100],[119,101],[115,105]],mode === 'fish'?'#92544b':'#70548f');
+          detail(119,94,7,2,mode === 'fish'?'#d68661':'#a376bc');
+        }
+      }
+
+      function fishing(paint, hand) {
+        const {stroke,box,polygon} = paint;
+        const [x,y] = hand;
+        stroke([[x-6,y+7],[x,y],[175,100],[198,84],[217,80]],3,ink);
+        stroke([[x,y],[175,100],[198,84],[217,80]],1,'#e9b873');
+        stroke([[217,80],[229,87],[236,100],[236,143]],1,'#83adbd');
+        polygon([[232,143],[240,143],[238,151],[234,151]],'#be5658');box(233,143,6,3,'#fff0cc');
+        stroke([[214,153],[228,153],[232,155],[243,155]],2,'#559caa');
+        box(225,158,15,2,'#83cbd1');
+      }
+
+      function swordTrail({polygon,box}) {
+        polygon([[67,114],[88,89],[116,72],[153,66],[188,70],[220,86],[242,111],[246,129],[230,111],[206,97],[175,90],[143,88],[109,92],[84,104]],'#6b9b79');
+        polygon([[81,101],[106,82],[142,71],[176,72],[207,82],[230,98],[205,89],[176,82],[145,79],[112,85]],'#aad797');
+        polygon([[103,88],[132,76],[161,74],[191,79],[167,78],[142,79],[116,85]],'#f2f6c0');
+        box(233,112,4,3,'#d9ecc0');box(240,119,3,2,'#c2e7a4');box(72,111,5,2,'#b5d799');
+      }
+
+      function sword({polygon,stroke}, [x,y]) {
+        polygon([[x+3,y-5],[x+12,y-14],[227,105],[238,110],[229,120],[x+14,y+3]],ink);
+        polygon([[x+9,y-5],[x+15,y-11],[225,108],[233,111],[227,116],[x+15,y]],'#a8c8d9');
+        polygon([[x+15,y-10],[222,108],[231,111],[218,111],[x+16,y-5]],'#e6f0ea');
+        stroke([[x+3,y-10],[x+10,y+5]],5,ink);
+        stroke([[x+3,y-9],[x+10,y+4]],2,'#efba69');
+      }
+
+      function blast({polygon,box},cx,cy) {
+        const tint = (points,color) => polygon(points.map(([x,y])=>[cx+x,cy+y]),color);
+        tint([[-104,18],[-76,6],[-65,-15],[-48,-18],[-58,-51],[-27,-39],[-6,-72],[8,-47],[27,-58],[34,-39],[58,-47],[52,-21],[77,-12],[89,5],[106,14],[82,23],[70,39],[30,43],[-24,44],[-66,38],[-88,27]],'#523669');
+        tint([[-100,18],[-74,12],[-58,-9],[-38,-10],[-50,-42],[-21,-29],[-5,-64],[9,-35],[29,-49],[32,-28],[50,-37],[44,-14],[73,-6],[82,10],[102,14],[77,21],[62,35],[31,39],[-22,40],[-61,34],[-82,25]],'#845bb1');
+        tint([[-75,18],[-49,8],[-32,-11],[-13,-10],[-4,-46],[9,-20],[26,-30],[32,-11],[49,-13],[53,1],[77,15],[52,24],[23,29],[-18,31],[-49,26]],'#ad82df');
+        tint([[-48,17],[-26,8],[-15,-4],[-5,-31],[4,-8],[19,-10],[26,3],[49,14],[26,22],[-9,24],[-30,21]],'#dcc1fc');
+        tint([[-23,16],[-7,7],[-4,-15],[3,6],[13,11],[24,16],[10,20],[-12,20]],'#fff0ee');
+        [[-80,-25,5],[-49,-59,4],[22,-71,3],[65,-33,5],[86,-3,3],[107,9,3],[-97,34,4],[61,40,5]].forEach(([x,y,w])=>box(cx+x,cy+y,w,2,'#caa4f1'));
+      }
+
+      function describe(bounds) {
+        const edges = [['왼쪽',-bounds.left],['위쪽',-bounds.top],['오른쪽',bounds.right-size],['아래쪽',bounds.bottom-size]];
+        const biggest = edges.reduce((largest,edge)=>edge[1]>largest[1]?edge:largest);
+        const [side,excess] = biggest;
+        if (excess>0) return {blocked:true,label:`✕ 출력 차단 · ${side} 경계 ${excess}px 초과`};
+        const margin = -excess;
+        if (margin<padding) return {blocked:false,label:`△ 안전 여백 경고 · ${side} ${margin}px`};
+        return {blocked:false,label:`✓ 여백 통과 · 가장 가까운 가장자리 ${margin}px`};
+      }
+
+      function draw(section, separate = false) {
+        const mode = section.dataset.case;
+        const canvas = section.querySelector('canvas');
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.imageSmoothingEnabled = false;
+        const paint = createPainter();
+        const character = transformPainter(paint,characterHeight/sourceHeight);
+        const wrist = wrists[mode];
+        const [handX,handY] = character.point(wrist);
+        const gear = transformPainter(paint,1,handX-wrist[0],handY-wrist[1]);
+        if (mode === 'sword') swordTrail(gear);
+        if (mode === 'spell') blast(paint,128,137);
+        if (!separate) {
+          body(character, mode);
+          if (mode === 'fish') fishing(gear,wrist);
+          if (mode === 'sword') sword(gear,wrist);
+        }
+        const result = describe(paint.getBounds());
+        if (background.checked) {
+          ctx.fillStyle = colorInput.value;
+          ctx.fillRect(offset,offset,size,size);
+        }
+        if (!result.blocked) paint.render(ctx);
+        section.dataset.error = String(result.blocked);
+        const status = section.querySelector('.case-status');
+        status.textContent = result.label;
+        status.classList.toggle('text-destructive',result.blocked);
+        if (mode === 'spell') {
+          section.querySelector('.case-pivot').hidden = separate;
+          section.querySelector('.case-ground').hidden = separate;
+          canvas.setAttribute('aria-label',separate?'별도 256×256 칸의 광역 이펙트':'64px 캐릭터와 광역 이펙트가 같은 칸에 들어간 모습');
+        }
+      }
+
+      const spell = root.querySelector('[data-case="spell"]');
+      const toggle = spell.querySelector('input');
+      const cases = root.querySelectorAll('.case-cell');
+      const background = root.querySelector('.case-background');
+      const colorInput = root.querySelector('.case-color');
+      const pixelGrid = root.querySelector('.case-pixels');
+      const pixelCells = Array.from({length:10},(_,index)=>{
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = 'cursor-interaction';
+        const label = `${Math.floor(index/5)+1}행 ${index%5+1}열`;
+        cell.setAttribute('aria-label',`${label} · 투명`);
+        cell.addEventListener('click',()=>{
+          cell.style.setProperty('--pixel-color',colorInput.value);
+          cell.setAttribute('aria-label',`${label} · ${colorInput.value}`);
+        });
+        return cell;
+      });
+      pixelGrid.replaceChildren(...pixelCells);
+      function render() {
+        cases.forEach(section=>draw(section,section===spell && toggle.checked));
+      }
+      function saveState() {
+        const privateContent = {separate:toggle.checked,background:background.checked,color:colorInput.value};
+        window.openai?.setWidgetState?.({privateContent})?.catch(()=>{});
+      }
+      function restore(state) {
+        toggle.checked = state?.privateContent?.separate === true;
+        background.checked = state?.privateContent?.background === true;
+        const color = state?.privateContent?.color;
+        if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) colorInput.value = color;
+        render();
+      }
+      restore(window.openai?.widgetState);
+      window.addEventListener('openai:set_globals',event=>{
+        const state = event.detail?.globals?.widgetState;
+        if (state) restore(state);
+      });
+      toggle.addEventListener('change',()=>{
+        draw(spell,toggle.checked);
+        saveState();
+      });
+      background.addEventListener('change',()=>{render();saveState();});
+      colorInput.addEventListener('input',()=>{render();});
+      colorInput.addEventListener('change',saveState);
+    })();
+  </script>
+</div>

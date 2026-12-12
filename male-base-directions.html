@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixelstep · 남성 기본형 4방향 비교</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#34212c;background:#faf6ef;font:15px "Malgun Gothic",sans-serif}
+main{width:min(1360px,100%);margin:auto}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+footer{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;padding:20px}
+a,label{cursor:pointer;color:inherit}input{accent-color:#642e31}
+#save{background:#35212e;color:white;border-radius:5px;text-decoration:none;padding:11px 16px}
+</style>
+<main>
+<canvas width="1344" height="480" id="board" aria-label="남성 공용 기본형의 정면, 뒷면, 왼쪽, 오른쪽 대기 자세"></canvas>
+<footer>
+<label><input type="checkbox" id="lines" checked> 신체 기준선</label>
+<label><input type="checkbox" id="grid"> 픽셀 격자</label>
+<a href="male-base-preview.html">한 방향씩 보기</a>
+<a id="strip" download="male-base-4x256.png">투명 시트 저장</a>
+<a id="save" download="male-base-directions.png">비교 이미지 저장</a>
+</footer>
+</main>
+<script src="assets/eyes/styles.js"></script>
+<script src="assets/eyebrows/styles.js"></script>
+<script src="assets/noses/styles.js"></script>
+<script src="assets/mouths/styles.js"></script>
+<script src="motions/emotion/expressions.js"></script>
+<script src="assets/heads/faces.js"></script>
+<script src="assets/bodies/base.js"></script>
+<script src="assets/bodies/male.js"></script>
+<script src="assets/hairs/styles.js"></script>
+<script src="assets/outfits/clothes.js"></script>
+<script src="motions/common/base.js"></script>
+<script src="motions/combat/skills.js"></script>
+<script src="motions/magic/spells.js"></script>
+<script src="motions/life/activities.js"></script>
+<script src="motions/interaction/loops.js"></script>
+<script src="motions/pose.js"></script>
+<script src="assets/effects/spells.js"></script>
+<script src="assets/equipment/gear.js"></script>
+<script src="assets/props/items.js"></script>
+<script src="motions/presets.js"></script>
+<script src="assets/catalog.js"></script>
+<script src="sprites.js"></script>
+<script>
+'use strict'
+const look=Object.fromEntries(Object.keys(choices).map(k=>[k,0]))
+const byId=id=>document.getElementById(id)
+const board=byId('board'), c=board.getContext('2d')
+// 정면, 뒷면, 왼쪽, 오른쪽. 비교판과 투명 시트는 같은 도트 원본을 쓴다.
+const views=[0,3,1,2]
+const idle=presets().find(clip=>clip.motion==='idle')
+const sheet=document.createElement('canvas')
+sheet.width=256*views.length
+sheet.height=256
+const t=sheet.getContext('2d')
+views.forEach((dir,i)=>{
+ for(const layer of sprites(look,idle,dir,0))for(const [k,color] of layer){
+  const [x,y]=xy(k)
+  t.fillStyle=color
+  t.fillRect(i*256+x,y,1,1)
+ }
+})
+byId('strip').href=sheet.toDataURL('image/png')
+
+function render(){
+ c.imageSmoothingEnabled=false
+ c.fillStyle='#f5ebdf'
+ c.fillRect(0,0,board.width,board.height)
+ const top=48, bottom=top+64*6
+ if(byId('lines').checked){
+  for(const row of [0,20,40,64]){
+   c.fillStyle=row===64?'#b99c89':'#d1bdaa'
+   const y=top+row*6
+   for(let i=24;i<board.width-24;i+=8)c.fillRect(i,y,4,1)
+  }
+ }
+ views.forEach((dir,i)=>{
+  const center=168+336*i
+  c.drawImage(sheet,i*256+106,112,44,64,center-132,top,264,bottom-top)
+  if(byId('grid').checked){
+   c.fillStyle='#51263430'
+   for(let x=-132;x<=132;x+=6)c.fillRect(center+x,top,1,384)
+   for(let y=top;y<=bottom;y+=6)c.fillRect(center-132,y,264,1)
+  }
+ })
+ byId('save').href=board.toDataURL('image/png')
+}
+document.addEventListener('change',render)
+render()
+</script>
+</html>

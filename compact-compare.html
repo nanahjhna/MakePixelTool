@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>작은 모험가 · 기본형과 걷기 비교</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf8f0;color:#322921;font:14px/1.45 "Malgun Gothic",sans-serif}main{width:min(1056px,96%);margin:22px auto}
+header,.row,nav,label,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,.row,footer{justify-content:space-between}
+small{font:bold 12px Consolas,monospace;letter-spacing:2px;color:#8f542d}
+h1{font-size:22px;letter-spacing:-1px;margin:1px 0}button,select,a{padding:8px 12px;border-radius:8px;font:inherit;background:#fffdf8;color:inherit;cursor:pointer;border:1px solid #ddd8c8;text-decoration:none}
+button:hover,a:hover,select:hover{border-color:#875438}button[aria-pressed=true],#play{color:white;background:#412d25;border-color:#412d25}
+:focus-visible{outline:3px solid #b7743e;outline-offset:2px}input{accent-color:#944722}#speed{width:98px}
+#filters{margin:15px 0 12px}#dirs{gap:4px}#dirs button{padding:7px 13px}label{gap:5px}#zoom{font-size:12px}
+.frame{overflow:hidden;border:1px solid #e2ddcd;border-radius:13px;background:#f4f5df}
+canvas{display:block;width:100%;image-rendering:pixelated}
+#lane{border-top:1px solid #dbddc5}
+#controls{margin:14px 0 12px}output{font:600 14px Consolas,monospace}#play{min-width:88px}
+#film{display:grid;grid-template-columns:repeat(12,1fr);gap:5px}#film button{padding:3px 0;min-width:0;border:2px solid #e9e6db;color:#745c46;font:13px Consolas,monospace}#film button[aria-current=true]{background:#fcebd4;color:#753012;border-color:#a65123}
+footer{margin:12px 0;color:#73614f;font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:750px){#film{grid-template-columns:repeat(6,1fr)}#controls,#filters{gap:12px}button,select,a,#dirs button{padding:6px 8px}main{margin:12px auto}h1{font-size:19px}#speed{width:85px}}
+</style>
+<main>
+<header><div><small>PIXELSTEP &nbsp; / &nbsp; 02</small><h1>작은 모험가 · 동작 비교</h1></div>
+<nav id="mode" aria-label="동작"><button>기본 자세</button><button>걷기</button></nav>
+<nav><a href="compact-parts.html">파츠 작업실</a><a id="save" download>투명 시트 저장</a><a id="shot" download="comparison.png">비교 화면 저장</a></nav></header>
+<div id="filters" class="row"><nav id="dirs" aria-label="방향"><button>정면</button><button>뒷면</button><button>왼쪽</button><button>오른쪽</button><button>4방향</button></nav>
+<nav><label>피부 <select id="tone"></select></label>
+<label>수정판 표정 <select id="face"><option>기본</option><option>미소</option><option>웃음</option><option>눈 감기</option></select></label></nav></div>
+<div class="frame">
+<canvas width="1056" height="384" id="stage" aria-label="기존판은 왼쪽, 수정판은 오른쪽에 같은 시점으로 표시됩니다."></canvas>
+<canvas width="1056" height="126" id="lane" aria-label="수정된 캐릭터가 눈금 위를 이동합니다."></canvas>
+</div>
+<div class="row" id="controls">
+<nav id="transport"><button id="prev" aria-label="이전 프레임">◀</button><button id="play">일시정지</button><button id="next" aria-label="다음 프레임">▶</button><output id="read"></output></nav>
+<label id="tempo">속도<input type="range" min="4" max="18" value="12" id="speed"><output id="rate">12 FPS</output></label>
+<nav><label><input type="checkbox" id="guide" checked>기준선</label><label><input type="checkbox" id="floor">바닥 눈금</label><label><input type="checkbox" id="grip">손 기준점</label></nav>
+</div>
+<div id="film"></div>
+<footer><span id="hint"></span><span>출력 256 × 256 px · 발 기준점 (128, 176)</span></footer>
+</main>
+<script>
+'use strict'
+// 이전 시안의 도트와 보행을 비교 기준으로 고정한다. compact-walk.html과 같은 순서다.
+const front=[
+ '.....bbbbbb.....',
+ '....bhhhhhhb....',
+ '...bhhhhhpppB...',
+ '..bhhhpppppppB..',
+ '..bhhpppppppmB..',
+ '..bpppppppppmB..',
+ '.bppppppppppmsB.',
+ '.bhmppppppppspB.',
+ '.BpmsbppppbmsmX.',
+ '.BmpwXeppeXwmsX.',
+ '..BpwXbppbXwpX..',
+ '...BmppppppmB...',
+ '...bpsbbbbspB...',
+ '..bhppmssmpppB..',
+ '.bphppppppphpmB.',
+ '.bppmppppppmpmB.',
+ 'bhpmBppppppBmpmB',
+ 'bhpmBmppppmBshpB',
+ 'bppmBmppppmBspmB',
+ 'BssbBmsppsmBbssX',
+ 'BhpmBssssssBmppX',
+ 'BppmBmmssmmBmpmX',
+ 'BmsBpppmmsmmBmsX',
+ '.XXBpppmBspmBXX.',
+ '...BpppmBsppB...',
+ '...BmppmBsmpB...',
+ '..BphppsBsmmpB..',
+ '..BpppmsBsppmB..',
+ '.BhpppmsBsmpppB.',
+ 'BhhhppmXBbmmmsX.',
+ 'BpppmmmBXXXXXXX.',
+ 'XXXXXXXX........'
+]
+const back=[
+ '.....bbbbbb.....',
+ '....bhhhhhhb....',
+ '...bhhhhhpppB...',
+ '..bhhhpppppppB..',
+ '..bhhpppppppmB..',
+ '..bpppppppppmB..',
+ '.bppppppppppmsB.',
+ '.bhmppppppppspB.',
+ '.BpmppppppppsmX.',
+ '.BsmmppppppmssX.',
+ '..BbsmmmmmmssX..',
+ '...BbssssssbX...',
+ '...bpsbbbbspB...',
+ '..bhppmmmmmppB..',
+ '.bphhpppmpphpmB.',
+ '.bppspppmppspmB.',
+ 'bhpmBmppmpmBmpmB',
+ 'bhpmBsmpmpsBshpB',
+ 'bppmBmmsmmmBspmB',
+ 'BssbBmmppmmBbssX',
+ 'BhpmBmmppmmBmppX',
+ 'BppmBpppppmBmpmX',
+ 'BmsBpppppppmBmsX',
+ '.XXBpppmmsmmBXX.',
+ '...BmmmsBsppB...',
+ '...BpppmBspmB...',
+ '...BppmmBsppmB..',
+ '...BmppmBsppmB..',
+ '...BmmsmBsmmsB..',
+ '...BhppmBmmmsX..',
+ '...BmpmsXXXXX...',
+ '...XXXXX........'
+]
+const right=[
+ '.....bbbbbb.....',
+ '....bhhhhhhb....',
+ '...bhhhhhpppB...',
+ '..bhhhpppppppB..',
+ '..bhhpppppppmB..',
+ '..bpppppppppmB..',
+ '..bpppppppppmB..',
+ '..bppppppppppB..',
+ '..BmmmbppmbpmB..',
+ '..BsbhpbpwXemB..',
+ '...BbpmsmwXbpX..',
+ '....BbsmppppmX..',
+ '.....bmssbbbX...',
+ '....bhhppmsB....',
+ '...bhhppppppB...',
+ '...bphpppmppB...',
+ '...BmpppBmmpB...',
+ '...BmppmBsppB...',
+ '...BphppBmppB...',
+ '...BmppmBmppB...',
+ '...BbssbBmsmB...',
+ '...BhpppBmmsB...',
+ '...BppmmBspmB...',
+ '....BXXBpmmsB...',
+ '....BpppmmmsB...',
+ '...BhpppmBsmpB..',
+ '...BmppmmBsmpB..',
+ '...BmpmmsXbmpmB.',
+ '...BmppmsXsmpppX',
+ '...BhpppmXbmmmsX',
+ '...BmppppmBXXXX.',
+ '...XXXXXXXX.....'
+]
+const left=right.map(row=>[...row].reverse().join(''))
+const views=[front,back,left,right]
+const tones=[
+ ['살구','532921 8b4831 b96744 da8d61 f1b987 ffda9d'],
+ ['장밋빛','562122 984139 c96854 e29179 f7b69b ffd5b3'],
+ ['복숭아','602719 974528 ca6941 e88e52 ffb779 ffdb93'],
+ ['꿀빛','512817 86451c b96524 d98c34 edac57 ffce80'],
+ ['구릿빛','482015 78371b a34e27 c16b36 e08d50 f6b673'],
+ ['황토','48201c 733429 9c4933 b66144 d3815e eda57b'],
+ ['적갈색','381615 5e2118 82301e 9a4027 b95533 d6764b'],
+ ['모래','442d25 725140 956e54 af896c c6a488 e2c6a2'],
+ ['황갈색','3d2316 694025 90542b a9743d c69257 e0b77c'],
+ ['밤색','311d17 4b3021 64432d 826040 9d7650 c09768']
+].map(([name,codes])=>{
+ const palette={X:'#21171b',e:'#362021',w:'#fff2d4'}
+ codes.split(' ').forEach((value,i)=>palette['Bbsmph'[i]]='#'+value)
+ return {name,palette}
+})
+
+// 한 주기는 두 걸음이다. 각 발의 접지 구간은 0~6, 공중 구간은 7~11이다.
+// 같은 거리 표를 발목과 배경에 사용해 발이 바닥에서 미끄러지지 않게 한다.
+const N=12
+const horizontal=[0,2,3,5,7,8,10]
+const vertical=[0,0,1,1,2,2,3]
+function distance(frame,side){
+ const steps=side?horizontal:vertical
+ return Math.floor(frame/6)*steps[6]+steps[frame%6]
+}
+const lift=[0,0,0,-1,-1,-1]
+const dim={h:'p',p:'m',m:'s',s:'b',b:'B',B:'X',X:'X'}
+const ankle=[...horizontal.map(d=>5-d),-5,-3,-1,2,4]
+const knee=[3,3,2,1,0,-1,-2,-1,0,2,4,4]
+const shoeY=[28,28,28,28,28,27,27,26,25,25,26,27]
+const swing=[-4,-4,-2,0,2,4,5,4,3,1,-1,-3]
+const sideBody=[
+ '....bhhppmsB....',
+ '....bhhpppppB...',
+ '....bphppppmB...',
+ '....BppppmmmB...',
+ '....BmpppsppB...',
+ '....BmpppmppB...',
+ '....BsmppmppB...',
+ '....BsmppmsmB...',
+ '....BmpppmmsB...',
+ '....BmpppmsmB...',
+ '....BmmmmmmbB...']
+const shoes=[
+ ['.BhppBB.','BpppppmX','BmmmsXX.','XXXXX...'], // 뒤꿈치
+ ['.BpppB..','BBhpppBX','BppmpppB','XXXXXXXX'], // 발바닥
+ ['.BpppB..','BmpmppB.','XBsmpppB','.XXBmmmX','...XXXXX'], // 발끝
+ ['.BpppBB','BmpppmB','XsmpppX','.XXBpmX','...XXX.'], // 들린 발
+ ['.BpppB..','BmppppB.','BmmppppB','XXXXXXXX']
+]
+function pixels(dir,frame){
+ const side=dir>=2,backView=dir===1,dy=lift[frame%6]
+ const body=side?right:backView?back:front
+ const data=new Map()
+ function row(x,y,pattern,far=false,flip=false){
+  for(let j=0;j<pattern.length;j++){
+   let id=pattern[flip?pattern.length-1-j:j]
+   if(id==='.')continue
+   if(far)id=dim[id]||id
+   data.set((y+4)*48+(dir===2?15-x-j:x+j)+16,id)
+  }
+ }
+ function part(x,y,rows,far=false,flip=false){
+  rows.forEach((s,i)=>row(x,y+i,s,far,flip))
+ }
+ // 3개의 관절 사이를 매 행 정수 좌표로 보간한다.
+ function at(y,a,b,c){
+  const [[x1,y1],[x2,y2]]=y<=b[1]?[a,b]:[b,c]
+  return Math.round(x1+(x2-x1)*(y-y1)/Math.max(1,y2-y1))
+ }
+ function profileLeg(i,far){
+  const foot=7+ankle[i],sy=shoeY[i],hip=[far?8:7,21+dy]
+  const joint=[7+knee[i],i===9||i===10?23:24+dy]
+  const type=i===0?0:i<5?1:i<=6?2:i<=9?3:4
+  for(let y=hip[1];y<=sy+1;y++){
+   const x=at(y,hip,joint,[foot,sy+1])
+   const h=y-joint[1]
+   const stripe=h<0?'BmpppmB':h===0?'BmppphB':h===1?'BsmppmB':h===2?'BmppmB':'BmpmB'
+   row(x-Math.floor(stripe.length/2),y,stripe,far)
+  }
+  part(foot-3,sy,shoes[type],far)
+ }
+ function profileArm(i,far){
+  const a=swing[i],x=far?9:6
+  const turn=far?Math.max(-4,Math.min(0,a-1)):0
+  const hand=[x+a+(far?1:0)+turn,21+dy-(Math.abs(a)>=4?1:0)]
+  const elbow=[x+Math.round(a*.65)+Math.round(turn*.46)-(a<2?1:0),18+dy]
+  for(let y=14+dy;y<=hand[1];y++){
+   const cx=at(y,[x,14+dy],elbow,hand)
+   const d=y-14-dy
+   row(cx-2,y,['.bhp.','bhhpm','bppmB','BmppB','BppmB','BhpmB','BmmsB','BbssB'][d],far)
+  }
+  part(hand[0]-2,hand[1]-1,['BssbB','BhppB','BppmB','.XXX.'],far)
+ }
+ function faceOn(){
+  function leg(sign,i){
+   const z=i<=6?vertical[i]:[3,2,1,1,0][i-7]
+   const raised=[0,0,0,0,0,0,0,1,2,2,1,1][i]
+   const depth=backView?3-z:z
+   const base=31-depth-raised
+   const flip=sign>0,far=depth>=2
+   const x=flip?8:2
+   for(let y=21+dy;y<base-2;y++){
+    const h=y-21-dy
+    const line=h===0?'Bmmppm':h===1?'BppppB':h===2?'BpppmB':h===3?(backView?'BmmmmB':'BphpmB'):'BppmsB'
+    row(x,y,line,far,flip)
+   }
+   const foot=backView?
+     (raised?['BmppmB','BmmmsB','BssssX','XXXXXX']:['BmppmB','BpppmB','BmmmsX','XXXXXX']):
+     (i>=6&&i<=8?['BmppmB','BmmmsB','BppmmB','XXXXXX']:['.BppmsB','BhpppmB','BpppmmX','XXXXXXX'])
+   part(x+(flip?0:6-foot[0].length),base-3,foot,far,flip)
+  }
+  function arm(sign,i){
+   const reach=swing[i]*(backView?-1:1)
+   const near=reach>1,far=reach< -1
+   const end=22+dy+(near?0:far?-2:0)
+   const flip=sign>0
+   const x=sign<0?0:12
+   for(let y=14+dy;y<end-1;y++){
+    const h=y-14-dy
+    const stripe=['.bhp','bphm','bhpm','bppm','Bppm','Bmpm','Bppm','Bpms'][h]
+    row(x,y,stripe,far,flip)
+   }
+   part(x+(near?-sign:0),end-1,near?['BssbB','BhppB','BppmX','.XXX.']:['BssB','BhpB','BpmX','.XX.'],far,flip)
+  }
+  const b=(frame+6)%N
+  for(let y=13;y<=23;y++){
+   row(3,y+dy,y<16?body[y].slice(3,13):'B'+body[y].slice(4,12)+'B')
+  }
+  leg(-1,frame)
+  leg(1,b)
+  arm(-1,frame)
+  arm(1,b)
+ }
+ if(side){
+  const other=(frame+6)%N
+  profileArm(other,true)
+  profileLeg(other,true)
+  part(0,13+dy,sideBody)
+  profileLeg(frame,false)
+  profileArm(frame,false)
+ }else{
+  faceOn()
+ }
+ part(0,dy,body.slice(0,13))
+ return [...data].map(([key,c])=>[key%48-24,Math.floor(key/48)-36,c])
+}
+
+
+function original(dir,frame){
+ if(frame>=0)return {dots:pixels(dir,frame)}
+ const dots=[]
+ views[dir].forEach((line,y)=>[...line].forEach((v,x)=>{
+  if(v!=='.')dots.push([x-8,y-32,v])
+ }))
+ return {dots}
+}
+
+// 16×32 도트 원본. 한 칸은 출력 시 2×2px로 고정한다.
+const revised=(()=>{
+ const crown=[
+  '.....bbbbbb.....',
+  '...bbhhhhhpbb...',
+  '..bhhhhhhppppB..',
+  '..bhhppppppppB..',
+  '.bhhpppppppppmB.',
+  '.bhppppppppppmB.',
+  '.bmppppppppppmB.'
+ ]
+ const faces=[
+  ['.bmpppppppppmsB.','bhmpmbppppbmpmpB','BmmpwXppppXwpmmB','BsmpwXmmmmXwpmsB','.BbmppppppppmbB.','...BbmmppmmBB...','.....BbbbbB.....'],
+  ['.bmpppppppppmsB.','bhmpmbppppbmpmpB','BmmpwXppppXwpmmB','BsmpwXmmmmXwpmsB','.BbmmpmbbmpmmbB.','...BbmmppmmBB...','.....BbbbbB.....'],
+  ['.bmpppppppppmsB.','bhmpmmppppmmpmpB','BmpmBBmppmBBmpmB','BsmbppbppbppbmsB','.BbmppbBBbppmbB.','...BbmmppmmbB...','.....BbbbbB.....'],
+  ['.bmpmppppppmmsB.','bhmpmbppppbmpmpB','BmppppppppppppmB','BsmmBBmppmBBmmsB','.BbmppppppppmbB.','...BbmmppmmBB...','.....BbbbbB.....']
+ ]
+ const profiles=[
+  ['.bmpppppppmmmsB.','.bmmmbbpppbmmpB.','.BsbhpmppwXppmB.','.BsbpmbppwXppmB.','..BbsmmppppppB..','....BBsmppmmB...','......BbbbbB....'],
+  ['.bmpppppppmmmsB.','.bmmmbbpppbmmpB.','.BsbhpmppwXppmB.','.BsbpmbppwXppmB.','..BbsmmpppbbsB..','....BBsmppmmB...','......BbbbbB....'],
+  ['.bmpppppppppmsB.','.bmmmbbpppmmmpB.','.BsbhpmpppBBmpB.','.BsbpmbppbppbpB.','..BbsmmpppbBbB..','....BBsmppmmB...','......BbbbbB....'],
+  ['.bmpppppppmmmsB.','.bmmmbbpppbmmpB.','.BsbhpmpppppppB.','.BsbpmbppmBBmpB.','..BbsmmppppppB..','....BBsmppmmB...','......BbbbbB....']
+ ]
+ const nape=['.bmpppppppppmmB.','bhmpppppppppmmmb','BmmsmppppppmmsmB','BssmsmmmmmmmssmB','.Bbbssmmmmmssbb.','...BBssssssBB...','.....BBBBBB.....']
+ const torso=[
+ '....bhmssmmb....',
+ '...bhppmmpppb...',
+ '...bppppppppmB..',
+ '...BmppppppmB...',
+ '...BmppppppmB...',
+ '...BsmppppmsB...',
+ '....BmppppmB....',
+ '....BmssssmB....',
+ '...BmppmmppmB...',
+ '...BpppmmpmmB...']
+ const dorsal=[
+ '....bmmmmssb....',
+ '...bhppppppmb...',
+ '...bppppmppmB...',
+ '...BppmppmmpB...',
+ '...BmmsppssmB...',
+ '...BsmppmppsB...',
+ '....BmppppmB....',
+ '....BmppppmB....',
+ '...BmppppppmB...',
+ '...BmppmmppmB...']
+ const flank=[
+ '.....bmmmsB.....',
+ '....bhppppmB....',
+ '....bhpppppmB...',
+ '....bpppppppB...',
+ '....BmppmppmB...',
+ '....BmpppmsB....',
+ '....BmpppmmB....',
+ '....BmmppmmB....',
+ '....BmppppmmB...',
+ '....BpppppmsB...']
+ const idleLegs=[
+ ['...BpppmBppmB...','...BhppmBppmB...','...BmppmBsmmB...','...BhppmBppmB...','..BpppmmBpppmB..','..BppmsBBsmppB..','.BhhppmBBmpppmB.','BpppmsB..BmmpppX','XXXXXXX..XXXXXXX'],
+ ['...BppmssppmB...','...BppmBBppmB...','...BmmsBBsmmB...','...BpppBBpppB...','..BpppmBBmpppB..','..BmppmBBmppmB..','..BsmmmBBmmmsB..','..BmppB..BppmB..','..XXXXX..XXXXX..'],
+ ['....BpppmBsmB...','....BpppmBsmB...','....BmppmBsmB...','....BphpmXBmmB..','...BmppmBXsmmsB.','...BmppmBBBmpppB','...BhpppmBXXXXXX','...BpppppmX.....','...XXXXXXXX.....']]
+ const hand=['BhpB','Bpmb','BpmB','.BB.']
+ const grip=['BhpmB','BppbB','BmsmB','.BBB.']
+ // 관절 위치는 진행 방향이 오른쪽일 때의 도트 좌표다. 반대쪽은 반 주기 뒤에 온다.
+ const other=i=>(i+6)%12
+ const shoulder=[-1,-1,-1,0,0,1,1,1,1,0,0,-1]
+ const handSwing=[-4,-4,-3,-1,1,3,5,5,3,1,-1,-3]
+ const elbowSwing=[-3,-3,-3,-2,-1,1,2,2,1,-1,-2,-3]
+ const hipTurn=[1,1,0,0,-1,-1,-1,-1,0,0,1,1]
+ // 지지하는 발의 월드 좌표 = 캐릭터 이동 거리 + 발의 상대 좌표.
+ const footX=[...horizontal.map(d=>13-d),2,3,6,9,12]
+ const kneeX=[11,11,10,9,8,7,6,7,8,10,12,12]
+ const kneeY=[25,25,25,25,25,25,25,25,24,24,24,25]
+ const footY=[31,31,31,31,31,31,31,30,29,28,29,30]
+ const feet=[
+  ['.BmppB..','BphpppBX','BmmppsXX','XXXXX...'],
+  ['.BmpmB..','BpppppB.','BmppppmX','XXXXXXXX'],
+  ['.BppmB..','BmpmppB.','BsmppppB','.XBmmmsX','...XXXXX'],
+  ['.BppmB.','BmppmpB','BsmppmB','.XXBmpX','...XXX.'],
+  ['.BppmB..','BmpppmB.','BmmpppmB','.XXXXXXX']]
+ const footShape=[0,1,1,1,1,2,2,3,3,3,4,0]
+ const blend=(x1,x2,t)=>Math.round(x1+(x2-x1)*t)
+ const strideZ=[...vertical,3,2,1,0,0]
+ const toeLift=[0,0,0,0,0,0,0,1,2,2,2,1]
+ function render(dir,frame=-1,expression=0){
+  const side=dir>=2, back=dir===1, walking=frame>=0
+  const f=walking?frame:0,dy=walking?[0,0,0,-1,-1,0][f%6]:0
+  const grid=new Map(),grips=[]
+  function palm(x,y,pattern,far=false,flip=false){
+   part(x,y,pattern,far,flip)
+   const mx=x+2
+   grips.push([dir===2?7-mx:mx-8,y+1-32])
+  }
+  function row(x,y,str,far=false,flip=false){
+   for(let j=0;j<str.length;j++){
+    const c=str[flip?str.length-1-j:j]
+    if(c!=='.')grid.set((y+4)*48+16+x+j,far?({h:'p',p:'m',m:'s',s:'b',b:'B'}[c]||c):c)
+   }
+  }
+  function part(x,y,rows,far=false,flip=false){rows.forEach((s,i)=>row(x,y+i,s,far,flip))}
+  function idleArm(x,flip){
+   part(x,14,['..bh','.bhh','bhpp','bppB','Bmps','BppB','BmpB'],false,flip)
+   palm(x,21,hand,false,flip)
+  }
+  function trunk(){
+   const pattern=side?flank:back?dorsal:torso
+   const turn=walking?shoulder[f]:0
+   for(let j=0;j<pattern.length;j++){
+    const offset=side&&walking&&j>=9?hipTurn[f]:0
+    let line=pattern[j]
+    // 어깨와 골반이 반대로 돌아갈 때 앞뒤 명암의 중심도 이동한다.
+    if(!side&&turn&&j>=2&&j<9){
+     const facing=back?-turn:turn
+     const bright=j<6?(facing>0?6:9):(facing>0?9:6)
+     line=line.slice(0,bright)+(j===3?'ph':j===4?'pp':'pm')+line.slice(bright+2)
+    }
+    row(offset,j+13+dy,line)
+   }
+  }
+  function sideLeg(i,far){
+   const cx=footX[i],base=footY[i],shoe=feet[footShape[i]]
+   const top=21+dy,joint=kneeY[i]+dy,ankle=base-shoe.length+2
+   const hip=(far?8:7)+hipTurn[i]
+   for(let y=top;y<=ankle;y++){
+    const x=y<=joint?blend(hip,kneeX[i],(y-top)/(joint-top)):blend(kneeX[i],cx,(y-joint)/(ankle-joint))
+    let band='BppmB'
+    if(y===top)band='bmpppmB'
+    else if(y<joint)band=y===joint-1&&i<=2?'BmpppB':'BmpppmB'
+    else if(y===joint)band='BmpppB'
+    else if(y===joint+1)band='BsmpmB'
+    else if(y===joint+2&&i!==4)band='BmppmB'
+    row(x-Math.floor(band.length/2),y,band,far)
+   }
+   part(cx-3,base-shoe.length+1,shoe,far)
+   if(i===2)row(cx-3,base-3,'B',far) // 발이 겹치는 순간의 발목 안쪽 경계
+  }
+  function sideArm(i,far){
+   const sx=(far?9:6)+shoulder[i],sy=14+dy
+   const elbow=(far?9:6)+elbowSwing[i]+(far&&handSwing[i]<0?-1:0)
+   const hx=(far?9:6)+handSwing[i]+(far&&handSwing[i]<0?-2:0),hy=21+dy-(Math.abs(handSwing[i])>=4?1:0)
+   const bands=['.bhm.','bhhpm','bpppB','BmppB','BppmB','BhpmB','BmpmB']
+   for(let y=sy;y<hy;y++){
+    const d=y-sy,x=d<=4?blend(sx,elbow,d/4):blend(elbow,hx,(d-4)/(hy-sy-4))
+    row(x-2,y,bands[d],far)
+   }
+   palm(hx-2,hy,grip,far)
+  }
+  function straightLeg(i,flip){
+   const z=back?3-strideZ[i]:strideZ[i]
+   const raised=toeLift[i],base=31-z-raised
+   const x=flip?8:2
+   const shoe=back?(raised?['BmmmpB','BsmmsB','BmbbmB','XXXXXX']:['BpppmB','BmmmsB','BpmmsB','XXXXXX']):
+      (i>=6&&i<=8?['BmppmB','BmmsmB','BppmmB','XXXXXX']:['.BmppmB','.BphppB','BpppmmX','XXXXXXX'])
+   const top=22+dy,foot=base-shoe.length+1
+   for(let y=top;y<=foot;y++){
+    const knee=y===foot-1
+    const line=y===top?'Bmpppm':knee?(back?'BmmsmB':'BphpmB'):y===foot-2?'BmppmB':'BpppmB'
+    row(x,y,line,z===3,flip)
+   }
+   part(x+(flip?0:6-shoe[0].length),foot,shoe,z===3,flip)
+  }
+  function straightArm(i,flip){
+   const reach=handSwing[i]*(back?-1:1)
+   const near=reach>=3,far=reach<=-3
+   const x=flip?12:0,s=flip?-1:1
+   const y=14+dy,wrist=y+7-(far?2:near?1:0)
+   const bands=['..bh','.bhh','bhpm','bppB','Bmps','BppB','BmpB']
+   for(let j=y;j<wrist;j++)row(x+(near&&j-y>=2?s:0),j,bands[j-y],far,flip)
+   palm(x+(near?s*(flip?2:1):0),wrist,near?grip:hand,far,flip)
+  }
+  if(!walking){
+   trunk()
+   part(0,23,idleLegs[side?2:dir])
+   if(side){part(3,14,['.bhp.','bhhpp','bpppB','BmppB','BppmB','BppmB','BmpmB']);palm(3,21,grip)}
+   else{idleArm(0,false);idleArm(12,true)}
+  }else if(side){
+   sideArm(other(f),true)
+   sideLeg(other(f),true)
+   trunk()
+   sideLeg(f,false)
+   sideArm(f,false)
+  }else{
+   trunk()
+   straightLeg(f,false)
+   straightLeg(other(f),true)
+   straightArm(f,false)
+   straightArm(other(f),true)
+  }
+  part(0,dy,crown)
+  part(0,7+dy,side?profiles[expression]:back?nape:faces[expression])
+  const dots=[...grid].map(([k,c])=>[dir===2?23-k%48:k%48-24,Math.floor(k/48)-36,c])
+  return {dots,grips}
+ }
+ return render
+})()
+
+</script>
+<script>
+'use strict'
+const get=id=>document.getElementById(id)
+const stage=get('stage'),ctx=stage.getContext('2d'),lane=get('lane').getContext('2d')
+const directions=['정면','뒷면','왼쪽','오른쪽']
+let mode=1,direction=3,playing=true,counter=0,rate=12,elapsed=0,previous=0
+let palette=tones[0].palette,expression=0
+const cache=new Map()
+function sample(version,d,f){
+ const key=[version,d,f,version?expression:0].join('/')
+ if(!cache.has(key))cache.set(key,version?revised(d,f,expression):original(d,f))
+ return cache.get(key)
+}
+function paint(c,pose,x,y,k,grips=false){
+ for(const [dx,dy,id] of pose.dots){
+  c.fillStyle=palette[id]
+  c.fillRect(x+dx*k,y+dy*k,k,k)
+ }
+ if(grips&&pose.grips)for(const [dx,dy] of pose.grips){
+  const cx=x+k*dx,cy=y+k*dy,r=Math.max(2,Math.ceil(k/2))
+  c.fillStyle='#185953';c.fillRect(cx-r,cy-r,2*r,2*r)
+  c.fillStyle='#84fff1';c.fillRect(cx-r+1,cy-r+1,2*r-2,2*r-2)
+ }
+}
+function label(c,txt,x,y,size,color,align='left'){
+ c.textAlign=align;c.fillStyle=color;c.font='bold '+size+'px "Malgun Gothic",sans-serif'
+ c.fillText(txt,x,y)
+}
+function shadow(c,x,y,k){
+ c.fillStyle='#d8d9bc';c.fillRect(x-8*k,y,16*k,k);c.fillRect(x-6*k,y-k,12*k,k)
+}
+function grid(c,x,y,d,s){
+ const k=distance(counter,d>=2)%6*s
+ c.fillStyle='#c4c6a9'
+ for(let i=-5;i<=5;i++){
+  c.fillRect(x+6*i*s+(d===3?-k:d===2?k:0),y-6*s,1,9*s)
+  const v=6*i*s+(d===0?-k:d===1?k:0)
+  if(v>=-6*s&&v<3*s)c.fillRect(x-264,y+v,528,1)
+ }
+}
+function render(){
+ const f=mode?counter%N:-1,all=direction===4,grips=get('grip').checked
+ ctx.fillStyle='#f4f5df';ctx.fillRect(0,0,1056,stage.height)
+ const y=all?224:346,k=all?5:9
+ for(let v=0;v<=1;v++){
+  const base=528*v
+  label(ctx,v?'수정판':'기존판',base+20,29,17,v?'#973e19':'#72614e')
+  label(ctx,all?'4방향':directions[direction],base+506,28,14,'#867761','right')
+  if(get('guide').checked){
+   for(const h of [32,19,10,0]){
+    ctx.fillStyle=h===0?'#bda685':'#dbd8bd'
+    for(let a=16;a<512;a+=8)ctx.fillRect(base+a,y-h*k,4,1)
+   }
+  }
+  for(const d of all?[0,1,2,3]:[direction]){
+   const x=base+(all?66+d*132:264)
+   ctx.save()
+   ctx.beginPath();ctx.rect(all?x-65:base,0,all?130:528,stage.height);ctx.clip()
+   if(mode&&get('floor').checked)grid(ctx,x,y,d,k)
+   shadow(ctx,x,y,k)
+   paint(ctx,sample(v,d,f),x,y,k,grips)
+   if(all)label(ctx,directions[d],x,y+28,14,'#745c46','center')
+   ctx.restore()
+  }
+ }
+ ctx.fillStyle='#dbd9c1';ctx.fillRect(527,0,2,stage.height)
+ if(!mode)return
+ const d=direction===2?2:3
+ lane.fillStyle='#eeefda';lane.fillRect(0,0,1056,126)
+ lane.fillStyle='#c2c6a6';lane.fillRect(0,109,1056,1)
+ for(let j=0;j<1056;j+=30)lane.fillRect(j,109,2,j%150?5:11)
+ const position=(distance(counter,true)*3+528)%1056
+ const x=d===3?position:1056-position
+ for(const cx of [x-1056,x,x+1056]){
+  shadow(lane,cx,109,3)
+  paint(lane,sample(1,d,f),cx,109,3)
+ }
+ get('read').textContent=String(f+1).padStart(2,'0')+' / 12'
+ thumbs.forEach((b,i)=>b.setAttribute('aria-current',String(i===f)))
+}
+function setPlaying(on){
+ playing=on;elapsed=0;previous=performance.now()
+ get('play').textContent=playing?'일시정지':'재생'
+}
+function step(delta){
+ setPlaying(false)
+ counter=(counter+delta+10560)%10560
+ render()
+}
+const thumbs=Array.from({length:N},(_,i)=>{
+ const b=document.createElement('button'),canvas=document.createElement('canvas')
+ canvas.width=30;canvas.height=38
+ b.append(canvas,String(i+1).padStart(2,'0'))
+ b.onclick=()=>step(i-counter%N)
+ get('film').append(b)
+ return b
+})
+function sheet(){
+ const cols=mode?N:1
+ const canvas=document.createElement('canvas')
+ canvas.width=cols*256;canvas.height=1024
+ const out=canvas.getContext('2d')
+ for(let d=0;d<4;d++)for(let f=0;f<cols;f++){
+  paint(out,sample(1,d,mode?f:-1),256*f+128,256*d+176,2)
+ }
+ get('save').download=mode?'compact-v2-walk.png':'compact-v2-base.png'
+ get('save').href=canvas.toDataURL()
+}
+function update(){
+ palette=tones[get('tone').selectedIndex].palette
+ expression=get('face').selectedIndex
+ stage.height=direction===4?268:384
+ get('face').disabled=direction===1
+ for(const id of ['lane','transport','tempo','film'])get(id).hidden=!mode
+ get('floor').disabled=!mode
+ get('hint').textContent=mode?'아래는 수정판 측면 이동 · 스페이스로 재생 및 정지 · ← → 한 장씩':'표정과 손 기준점은 수정판에서 확인할 수 있습니다.'
+ for(const [id,selected] of [['dirs',direction],['mode',mode]]){
+  Array.from(get(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)))
+ }
+ if(mode)thumbs.forEach((b,i)=>{
+  const c=b.firstChild.getContext('2d')
+  c.clearRect(0,0,30,38)
+  paint(c,sample(1,direction===4?3:direction,i),15,35,1)
+ })
+ render()
+ sheet()
+}
+tones.forEach(({name},i)=>get('tone').add(new Option(name,i)))
+Array.from(get('mode').children).forEach((b,i)=>b.onclick=()=>{mode=i;update()})
+Array.from(get('dirs').children).forEach((b,i)=>b.onclick=()=>{direction=i;update()})
+for(const id of ['tone','face'])get(id).onchange=update
+for(const id of ['guide','floor','grip'])get(id).onchange=render
+get('shot').onclick=()=>{get('shot').href=stage.toDataURL()}
+get('prev').onclick=()=>step(-1)
+get('next').onclick=()=>step(1)
+get('play').onclick=()=>setPlaying(!playing)
+get('speed').oninput=()=>{rate=+get('speed').value;get('rate').textContent=rate+' FPS'}
+document.addEventListener('keydown',e=>{
+ if(!mode||['INPUT','SELECT'].includes(e.target.tagName))return
+ if(e.code==='Space'){e.preventDefault();setPlaying(!playing)}
+ if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();step(e.code==='ArrowLeft'?-1:1)}
+})
+function tick(now){
+ if(mode&&playing){
+  elapsed+=Math.min(150,Math.max(0,now-previous))*rate/1000
+  if(elapsed>=1){
+   const steps=Math.floor(elapsed)
+   counter=(counter+steps)%10560
+   elapsed-=steps
+   render()
+  }
+ }
+ previous=now
+ requestAnimationFrame(tick)
+}
+update()
+previous=performance.now()
+requestAnimationFrame(tick)
+</script>
+</html>
