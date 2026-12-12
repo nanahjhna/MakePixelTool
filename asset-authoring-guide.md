@@ -26,6 +26,12 @@ motions/common, combat, magic, life의 해당 목록에 이름과 고유 모션 
 - JSON의 `rowDirs`는 위에서부터 각 행의 방향 번호를 기록한다. 한 방향만 내보내도 `frames[].dir`은 원래 방향 번호를 쓴다.
 - `layers`의 순서는 뒤에서 앞으로다. 뒷모습에는 얼굴형만 남기고 이목구비를 생략한다. 캐릭터의 왼손과 오른손은 각각 `leftGrip`, `rightGrip`을 사용한다. 화면에서 보이는 좌우와 다를 수 있다. 가까운 팔과 먼 팔은 방향에 따라 순서가 바뀐다.
 - `CompactWear.dress(pose, options)`에서 각 옷은 몸 파츠 뒤에 바로 덧그린다. 손등불처럼 손잡이를 감싸는 소품은 손을 그리기 전에 놓는다. 새 소품을 추가할 때는 연결할 `host`와 해당 부착점을 고른 뒤 `attach`로 등록한다.
-- 좌표 변환은 `[128 + 2*x, 176 + 2*y]`다. 내보낸 JSON은 이미 변환된 각 칸 내부의 픽셀 좌표를 쓴다. `frames[].x,y`를 더하면 시트 좌표가 된다. 각 `layers[].dots`의 [x, y, 색상]마다 2×2px을 채우고 뒤에서 앞으로 덮어쓴다. 표시용 기준선과 부착점은 그림에 포함하지 않는다.
+- 좌표 변환은 `[128 + 2*x, 176 + 2*y]`다. 내보낸 JSON은 이미 변환된 각 칸 내부의 픽셀 좌표를 쓴다. `frames[].x,y`를 더하면 시트 좌표가 된다. 각 `layers[].dots`의 [x, y, 색상]마다 `dotSize`를 한 변의 길이로 사용해 뒤에서 앞으로 그린다. 기존 작업실은 2px, 새 얼굴 조합은 1px이다. 새 조합은 몸과 장비의 2×2px 도트도 JSON에 네 개의 1px 점으로 기록한다. 표시용 기준선과 부착점은 그림에 포함하지 않는다.
 - `node tests/compact-parts.js`로 파츠 합성, 원본과의 일치, 부착 위치, 방향별 가림과 여백을 확인한다. `node tests/compact-motion.js`는 3개 동작의 144프레임에 대해 좌우 대칭, 관절 틈, 양손 착용과 여백, 지지발과 공중 구간을 확인한다.
 - `node tests/compact-eight.js`는 대각선 196프레임의 좌우 대응, 팔의 앞뒤 순서, 착용 파츠, 발 접지, 투명 구멍, 칸 여백과 표정 파츠의 독립성을 확인한다.
+
+## 얼굴 파츠와 방향
+
+- `FaceStudies.layers(choices)`는 발 사이가 (0, 0)인 64px 정면 파츠를 생성한다. `CompactFaceRig.direction(dir, choices, blink)`는 해당 좌표계에서 방향별 턱과 귀, 이목구비를 배치한다. 뒤쪽 세 방향에는 이목구비를 그리지 않는다.
+- 파츠 작업실은 `CompactWear.dress` 뒤에 `CompactFaceRig.apply`를 호출해 정수리에 얼굴을 고정한다. `unit: 1` 파츠만 원래 좌표계에서 반 칸씩 그린다. 앞머리, 가까운 귀, 이목구비 순으로 덧그리며 먼 귀는 머리 뒤에 위치한다.
+- `node tests/compact-faces.js`와 `node tests/compact-face-rig.js`로 정면 원본, 파츠 간격, 방향별 대칭, 프리셋 전달, 대기 중 깜빡임, 부착 위치와 여백을 확인한다.

@@ -59,14 +59,58 @@ footer{margin:11px 2px}
 dialog{width:min(440px,94vw);color:inherit;padding:22px}
 dialog::backdrop{background:#36291f55}dialog select{width:100%}
 dialog .note{font-size:13px;margin:14px 0}
-#tone{width:108px}
+#tone{width:108px}#facePreset{width:78%;font-size:13px}#faceControls select{width:68%}
+#faceControls label{font-size:13px}
+#facePanel[open] summary{color:var(--leaf);font-weight:bold}
 @media(max-width:1120px){.tools{grid-template-columns:178px minmax(0,1fr) 205px;gap:9px}aside,.work{padding:11px}#film{grid-template-columns:repeat(6,1fr)}#film button canvas{max-width:55px;margin:auto}}
 @media(max-width:910px){.tools{grid-template-columns:1fr 1fr}.work{grid-column:1/-1;grid-row:1}main{max-width:730px}}
 @media(max-width:520px){.tools{display:flex;flex-direction:column}.work{order:-1}aside,.work{width:100%}h1{font-size:20px}#dirs button,#views button{padding:5px 7px}#parts{grid-template-columns:1fr 1fr}#parts .group{grid-column:1/-1}}
+#notice:not(:empty){margin:-5px 0 12px;color:var(--leaf);overflow-wrap:anywhere}
+#gallery{width:min(940px,96vw);max-height:92vh}
+#choices{display:grid;gap:9px}
+#choices button{min-width:0;padding:8px 3px;background:#f6f3e9;color:var(--ink)}
+#choices button[aria-pressed=true]{background:var(--mint);box-shadow:inset 0 0 0 1px var(--leaf);color:var(--leaf);font-weight:bold}
+#choices canvas{max-width:100%;margin:0 auto 4px;width:auto}
+.hairGrid{grid-template-columns:repeat(5,1fr)}.emotionGrid{grid-template-columns:repeat(4,1fr)}
+#emotion{width:100%}#hair{width:calc(100% - 48px)}
+#hairColor{width:38px;height:32px;padding:1px;border:1px solid var(--line);border-radius:6px;background:white;cursor:pointer}
+#swatches{display:flex;gap:6px;justify-content:space-between}
+#swatches button{width:23px;height:23px;padding:0;border:2px solid var(--sheet);border-radius:50%}
+#swatches button[aria-pressed=true]{outline:2px solid var(--leaf)}
+#advanced label{font-size:13px}#activeEmotion{color:var(--leaf)}
+#advanced .block{margin-top:10px;padding-top:9px}
+#sets{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#sets button{font-size:13px;padding:5px 1px}
+#sets canvas{display:block;width:100%;max-width:64px;margin:0 auto 4px;background:#f3f4e1;border-radius:4px;image-rendering:pixelated}
+#wardrobe .row{flex-wrap:nowrap;font-size:13px;gap:3px}
+#wardrobe select{width:60%;font-size:13px;padding:5px 2px}
+#wear .item{margin:3px 0;gap:3px}
+@media(max-width:760px){.hairGrid,.emotionGrid{grid-template-columns:repeat(2,1fr)}}
+#motion{width:100%;display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+#motion button{font-size:13px;padding:6px 2px}
+#motion button:nth-child(n+6):not([aria-pressed=true]){background:#f4eee0;color:#714629}
+#sequence{margin:9px 0}
+#segments{display:flex;gap:2px;margin-bottom:6px}
+#segments button{font-size:12px;padding:4px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+#segments button:not([aria-pressed=true]){background:#e5edde;color:#32574d}
+#eventList button{font-size:12px;padding:3px 7px;color:#903e25;background:#fff3d8}
+#keyEdit{padding:8px 10px;background:#faf7ef;border:1px solid var(--line);border-radius:8px;font-size:13px}
+#keyEdit summary{font-size:14px;font-weight:bold;color:var(--leaf)}
+#channels,#timing{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:5px 12px;margin:10px 0}
+#keyEdit label{justify-content:space-between}
+#keyEdit input[type=number]{width:55px;padding:4px;border:1px solid var(--line);border-radius:5px}
+#film button{position:relative}
+#film button[data-mark]::before{content:attr(data-mark);position:absolute;top:0;left:2px;font-size:10px;color:var(--leaf)}
+#film button[data-mark="◆"]::before{color:#ac4521}
+#film button[data-mark="◆"]{box-shadow:inset 0 -3px #e69c46}
+#film{grid-template-columns:repeat(var(--cols,12),minmax(0,1fr))}
+@media(max-width:1120px){#film{grid-template-columns:repeat(var(--small,6),minmax(0,1fr))}}
+@media(max-width:520px){#motion button{font-size:12px}#segments button{font-size:11px}}
 </style>
 <main>
-<header><div><div class="brand">PIXELSTEP &nbsp; / &nbsp; 04.5</div><h1>작은 모험가 · 파츠 작업실</h1></div>
-<nav><a href="compact-compare.html">이전 시안</a><button id="reset">초기화</button><button class="primary" id="export">PNG · JSON 내보내기</button></nav></header>
+<header><div><div class="brand">PIXELSTEP &nbsp; / &nbsp; 08.2A</div><h1>작은 모험가 · 파츠 작업실</h1></div>
+<nav><button id="saveLook">조합 저장</button><button id="loadLook">불러오기</button><input id="lookFile" type="file" accept=".json,application/json" hidden><button id="reset">초기화</button><button class="primary" id="export">PNG · JSON 내보내기</button></nav></header>
+<div id="notice" role="status"></div>
 <div class="tools">
 <aside>
 <h2>신체 파츠 <button class="link" id="showAll">모두 표시</button></h2>
@@ -77,7 +121,7 @@ dialog .note{font-size:13px;margin:14px 0}
 <section class="work">
 <div class="row">
 <nav id="motion" aria-label="동작"></nav>
-<nav id="views" aria-label="보기"><button>착용 비교</button><button>8방향</button><button>파츠 펼치기</button><button>4방향</button></nav>
+<nav id="views" aria-label="보기"><button>착용 비교</button><button>8방향</button><button>파츠 펼치기</button><button>4방향</button><button>얼굴 확대</button></nav>
 </div>
 <nav id="dirs" aria-label="방향"></nav>
 <div id="stage"><canvas id="board" width="768" height="432" aria-label="실시간 파츠 미리보기"></canvas></div>
@@ -85,28 +129,66 @@ dialog .note{font-size:13px;margin:14px 0}
 <div class="row"><nav><button id="prev" aria-label="이전 프레임">◀</button><button class="primary" id="play">일시정지</button><button id="next" aria-label="다음 프레임">▶</button><output id="number"></output></nav>
 <div class="line"><label><input type="checkbox" id="repeat" checked>반복</label><label>속도 <input id="speed" type="range" value="18" min="2" max="24"><output id="fps">18 FPS</output></label></div></div>
 <div class="row sub"><span id="phase"></span><button id="defaultSpeed" class="link">권장 속도로</button></div>
-<div id="film"></div></div>
+<div id="sequence" hidden>
+ <div id="segments" aria-label="구간 시작으로 이동"></div>
+ <div class="row"><span class="note">◆ 이벤트　·　● 키프레임</span><nav id="eventList"></nav>
+ <label id="autoAction"><input type="checkbox">자동 표정</label></div>
+</div>
+<div id="film"></div>
+<details id="keyEdit" hidden>
+ <summary>동작 편집  ·  <span id="keyTitle"></span></summary>
+ <p class="note">프레임을 고르고 값을 바꾸면 키가 생깁니다. 키 사이의 자세는 자동으로 계산합니다.</p>
+ <div id="channels"></div>
+ <nav><button id="removeKey">키 지우기</button><button id="insert">뒤에 한 장 추가</button><button id="remove">현재 장 삭제</button></nav>
+ <p class="note">구간 시작과 이벤트 번호는 1부터 셉니다. 시작점은 앞뒤 구간 사이에서 옮길 수 있습니다.</p>
+ <div id="timing"></div>
+ <nav><button class="primary" id="saveTrack">동작 저장</button><button id="loadTrack">동작 열기</button>
+ <input type="file" id="trackFile" accept=".json,application/json" hidden><button id="restoreTrack" class="link">이 동작 초기화</button></nav>
+ <p class="note" id="trackNote" role="status">편집 내용은 이 탭에서 유지됩니다. 새로 열기 전에 동작 파일을 저장하세요.</p>
+</details></div>
 <div class="line" id="inspect"><label><input type="checkbox" id="pins">부착점</label><label><input type="checkbox" id="guide" checked>발 기준선</label><label><input type="checkbox" id="colorize">파츠별 색상</label></div>
 <p id="status"></p>
 </section>
 <aside>
-<h2>외형</h2>
-<label class="row sub">피부색<select id="tone"></select></label>
-<label class="row sub">표정<select id="mood"></select></label>
-<details class="sub"><summary>눈썹 · 눈 · 코 · 입 따로 조합</summary><div id="features"></div></details>
-<div class="block">
-<h2>시험 착용 <button id="bare" class="link">모두 벗기</button></h2>
+<h2>의상 · 장비 <button id="bare" class="link">모두 벗기</button></h2>
+<div id="sets" class="sub" role="group" aria-label="의상 세트"></div>
 <label class="row sub">옷 색상<select id="theme"></select></label>
+<details class="sub" id="wardrobe"><summary>부위별 교체</summary>
 <div id="wear"></div>
 <label class="row sub">손등불<select id="lamp"><option value="">없음</option><option value="right">오른손</option><option value="left">왼손</option></select></label>
-<button class="sub" id="outfit">탐험가 세트 착용</button>
+<button class="sub link" id="outfit">기존 탐험가 복원</button>
+</details>
+<div class="row block"><h2>외형</h2><a id="faceLink" class="link" href="compact-faces.html">얼굴 시안실 ↗</a></div>
+<label class="row sub">얼굴<select id="facePreset"><option value="legacy">기존 작업실</option></select></label>
+<details class="sub" id="facePanel"><summary>얼굴형 · 귀 · 이목구비</summary><div id="faceControls"></div></details>
+<label class="row sub">피부색<select id="tone"></select></label>
+<section id="advanced">
+<div class="block">
+<h2>표정 <button id="emotionGallery" class="link">모아보기</button></h2>
+<select id="emotion" class="sub" aria-label="표정 선택"></select>
+<label class="sub"><input id="automatic" type="checkbox">동작에 맞춰 자동 전환</label>
+<p id="activeEmotion" class="note"></p>
 </div>
+<div class="block">
+<h2>헤어 <button id="hairGallery" class="link">모아보기</button></h2>
+<div class="row sub"><select id="hair" aria-label="머리 모양"></select><input type="color" id="hairColor" aria-label="헤어 색상"></div>
+<div id="swatches" class="sub"></div>
+<label class="sub"><input id="sway" type="checkbox">머리카락 흔들림</label>
+<p id="styleNote" class="note"></p>
+</div>
+</section>
+<div id="legacyFace"><label class="row sub">표정<select id="mood"></select></label>
+<details class="sub"><summary>눈썹 · 눈 · 코 · 입 따로 조합</summary><div id="features"></div></details></div>
 <div class="block"><h2>부착 위치</h2>
 <p class="note">현재 프레임의 256 × 256px 좌표</p><div id="coords"></div></div>
 </aside>
 </div>
-<footer><span>스페이스로 재생 및 정지 · ← → 한 장씩</span><span>도트 1칸 = 2 × 2px &nbsp; / &nbsp; 발 기준점 (128, 176)</span></footer>
+<footer><span>스페이스로 재생 및 정지 · ← → 한 장씩</span><span>몸 2px · 얼굴과 의상 세부 1px &nbsp; / &nbsp; 발 기준점 (128, 176)</span></footer>
 </main>
+<dialog id="gallery">
+ <div class="row"><h2 id="galleryName"></h2><button class="link" id="closeGallery">닫기</button></div>
+ <p id="galleryNote" class="note"></p><div id="choices"></div>
+</dialog>
 <dialog id="download">
 <div class="row"><h2>동작 · 파츠 내보내기</h2><button class="link" id="close">닫기</button></div>
 <label class="sub">저장할 그림<select id="target"></select></label>
@@ -116,6 +198,14 @@ dialog .note{font-size:13px;margin:14px 0}
 <div class="row"><button id="json">파츠 · 좌표 JSON</button><button id="png" class="primary">투명 PNG</button></div>
 </dialog>
 <script src="assets/bodies/compact-rig.js"></script>
+<script src="motions/compact-actions.js"></script>
 <script src="assets/outfits/compact-wear.js"></script>
+<script src="assets/bodies/compact-faces.js"></script>
+<script src="assets/bodies/compact-face-rig.js"></script>
+<script src="assets/bodies/compact-emotions.js"></script>
+<script src="assets/hairs/compact-hair.js"></script>
+<script src="assets/outfits/compact-gear.js"></script>
+<script src="assets/compact-catalog.js"></script>
+<script src="assets/compact-character.js"></script>
 <script src="compact-parts.js"></script>
 </html>

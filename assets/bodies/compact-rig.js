@@ -213,16 +213,17 @@ const CompactRig=(()=>{
  const darken={h:'p',p:'m',m:'s',s:'b',b:'B'}
  // 각 레이어는 앞뒤 순서대로 한 번만 등록한다. 겹쳐진 도트도 보관한다.
  function pose(dir,frame=-1,expression=0,motion=frame<0?'base':'walk'){
-  if(!Number.isInteger(dir)||dir<0||dir>=directions.length||!Number.isInteger(frame)||frame< -1||frame>=N)throw RangeError('방향 또는 프레임 오류')
+  if(!Number.isInteger(dir)||dir<0||dir>=directions.length||!Number.isInteger(frame)||frame< -1||frame>=(motions[motion]?.frames||N))throw RangeError('방향 또는 프레임 오류')
   if(!Object.hasOwn(motions,motion)||(frame<0)!==(motion==='base'))throw RangeError('동작과 프레임을 확인하세요')
+  const track=motions[motion].sample?.(dir,frame)
   const diagonal=dir>=4,rear=isBack(dir),mirror=isLeft(dir)
   const side=dir>=2,back=dir===1,walking=motion==='walk',running=motion==='run'
   const idle=motion==='idle',jump=motion==='jump',f=Math.max(0,frame)
-  const action=running||(jump&&f>0&&f<11)
+  const action=!!track||running||(jump&&f>0&&f<11)
   const lift=jump?rise[f]:0
-  const dy=walking?[0,0,0,-1,-1,0][f%6]:running?[0,1,0,-1,-2,-1][f%6]:
+  const dy=track?track.bend:walking?[0,0,0,-1,-1,0][f%6]:running?[0,1,0,-1,-2,-1][f%6]:
    jump?squat[f]:idle&&f>=3&&f<=6?-1:0
-  const lean=diagonal?(running||jump&&dy?1:0):side?(running?2:jump&&dy?1:0):0
+  const lean=track?track.lean:diagonal?(running||jump&&dy?1:0):side?(running?2:jump&&dy?1:0):0
   if(idle&&f===9){
    const face=typeof expression==='number'?presets[expression]:expression
    if(![2,3].includes(face.eyes))expression={...face,eyes:3}
@@ -584,7 +585,36 @@ const CompactRig=(()=>{
    segment(id+'Forearm',elbow,wrist,far)
    palm(id,wrist[0]-2,wrist[1]-1,action?grip:hand,far,sign>0)
   }
-  if(diagonal){
+  // 키프레임으로 계산한 관절에 원래 몸과 같은 도트 마스크를 씌운다.
+  function posedArm({far,shoulder,elbow,wrist,open,close}){
+   const id=limb(far),shade=far&&side
+   pin(id+'Shoulder',...shoulder);pin(id+'Elbow',...elbow)
+   segment(id+'Upper',shoulder,elbow,shade)
+   segment(id+'Forearm',elbow,wrist,shade)
+   if(close){
+    const fist=['.BBBBB.','BhppppB','BppmpmB','BmmmmBB','BbppmsB','.BBBBB.']
+    palm(id,wrist[0]-2,wrist[1]-1,fist,shade,far)
+   }else palm(id,wrist[0]-2,wrist[1]-1,open?hand:grip,shade,far)
+  }
+  function posedLeg({far,hip,knee,foot}){
+   const id=limb(far),shade=far&&side
+   const shoe=diagonal?quarterShoes[rear?2:0]:side?feet[1]:back?
+    ['BpppmB','BmmmsB','BpmmsB','XXXXXX']:['.BmppmB','.BhpppB','BpppmmB','XXXXXXX']
+   const ankle=[foot[0],foot[1]-shoe.length+1]
+   pin(id+'Hip',...hip);pin(id+'Knee',...knee);pin(id+'Ankle',...ankle)
+   segment(id+'Thigh',hip,knee,shade,true)
+   segment(id+'Calf',knee,ankle,shade)
+   select(id+'Foot')
+   part(ankle[0]-3,ankle[1],shoe,shade,far&&!side)
+  }
+  if(track){
+   shiftX=track.shift
+   if(side||back)posedArm(track.arms[1])
+   if(back)posedArm(track.arms[0])
+   posedLeg(track.legs[1]);trunk();posedLeg(track.legs[0])
+   if(!side&&!back)posedArm(track.arms[1])
+   if(!back)posedArm(track.arms[0])
+  }else if(diagonal){
    diagonalArm(other(f),true)
    diagonalLeg(other(f),true)
    trunk()
@@ -657,7 +687,7 @@ const CompactRig=(()=>{
     else if(!body.has(p-128)||!body.has(p+1)||!body.has(p-1))dot[2]='b'
    }
   }
-  shiftY=0;shiftX=lean
+  shiftY=track?.tuck||0;shiftX=lean+(track?.shift||0)
   drawHead()
   if(action||diagonal)finishJoints()
   for(const [id,map] of maps){
@@ -666,9 +696,9 @@ const CompactRig=(()=>{
    layers.push({id,dots})
   }
   const cycle=phases[motion]
-  const phase=cycle?cycle[f%cycle.length]:motions[motion].name
+  const phase=track?track.phase:cycle?cycle[f%cycle.length]:motions[motion].name
   const airborne=lift>0||(running&&f%6>=4)
-  return {dir,frame,motion,phase,airborne,lift,anchors,layers}
+  return {dir,frame,motion,phase,airborne,lift,anchors,layers,...(track?{track}:{})}
  }
 
  function flatten(layers){
